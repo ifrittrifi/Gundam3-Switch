@@ -1,54 +1,46 @@
-# XenonRecomp baseline test (2026-12-19)
+# XenonRecomp test and results (2026-12-19)
+
+Everything here is reproducible with `scripts/recompile_all.sh default.xex <workdir>`.
+A fresh run produced output byte-identical to `recompiled/ppc_recomp_output.tar.xz`.
 
 ## Setup (Confirmed)
 
-- Input: original `default.xex`, SHA-256 `c5a34f15...b6cb5c3` (matches EXECUTABLE.md); not modified.
-- Tool: hedge-dev/XenonRecomp `ddd128bcca99fe8bfbb99bea583c972351fa6ace`, built with clang 18.1.3 (Release, Ninja). Build succeeded (34/34 targets).
-- Config: [`xenonrecomp_baseline.toml`](xenonrecomp_baseline.toml) — minimal, with no optimisation flags and no register save/restore addresses.
-- Commands: `XenonAnalyse default.xex switch_tables.toml`, then `XenonRecomp gundam3.toml ppc_context.h`.
+- Input: original `default.xex` (SHA-256 `c5a34f15...b6cb5c3`), never modified, not stored in this repo.
+- Tool: hedge-dev/XenonRecomp `ddd128bcca99fe8bfbb99bea583c972351fa6ace` + `patches/xenonrecomp-gundam3.patch`, clang 18.1.3.
+- Config: `config/gundam3.toml` (minimal; no optimisation flags) and `config/switch_tables.toml` (generated).
 
-## Results (Confirmed, from tool output)
+## Progress, step by step (Confirmed, from tool output)
 
-| Item | Result |
-|---|---|
-| XenonAnalyse jump tables detected | **0** (absolute, computed, and offset sections all empty) |
-| XenonRecomp exit code | 0 (completed; "Recompiling functions... 100%") |
-| Function entries in `ppc_func_mapping.cpp` | 23,965 |
-| Generated output | 97 files, about 90 MB of C++ |
-| `ERROR` lines | 8: `__restgprlr_14`, `__savegprlr_14`, `__restfpr_14`, `__savefpr_14`, `__restvmx_14`, `__savevmx_14`, `__restvmx_64`, `__savevmx_64` addresses unspecified |
-| "Unrecognized instruction" lines | 8,723 |
-| "RC bit enabled but no comparison" warnings | 36 (all seen are `vcmpgtuh.`) |
+| Run | Change | Unrecognized instr. | ERROR lines | Out-of-function branches |
+|---|---|---:|---:|---:|
+| 1 | Stock XenonRecomp, no helper addresses | 8,723 | 8 | not counted |
+| 2 | Added 8 save/restore helper addresses | 8,723 | 0 | not counted |
+| 3 | Patched 51 missing PPC/VMX instruction cases | 0 | 0 | not counted |
+| 4 | Jump tables via `tools/find_jump_tables.py` | 0 | 329 (cases outside function) | – |
+| 5 | Analyzer follows switch targets + skips table data in `.text` | 0 | 0 | 241 |
+| 6 | Extend functions for branches into a following function | 0 | 0 | **0** |
 
-Most frequent unrecognized mnemonics:
+Final result: **23,735 function bodies, 97 generated files (about 93 MB of C++), 0 tool errors, 0 unrecognized instructions.** All generated .cpp files pass `clang++ -fsyntax-only` (x86, SSE4.1).
 
-| Mnemonic | Count |
-|---|---:|
-| `vslh` | 2420 |
-| `vsrah` | 1024 |
-| `vsubshs` | 928 |
-| `bdzf` | 852 |
-| `vspltish` | 609 |
-| `sthu` | 410 |
-| `stfsu` | 382 |
-| `lfsu` | 325 |
-| `vmaxsh` | 265 |
-| `lhzu` | 264 |
-| `eqv` | 176 |
-| `vpkswss128` | 121 |
-| `addme` | 102 |
-| `vminsh` | 92 |
-| `addc` | 73 |
+## What was found
 
-## Interpretation
+1. **Helper addresses** (found by instruction pattern, each preceded by `blr`): `savegprlr_14` 0x82474920, `restgprlr_14` 0x82474970, `savefpr_14` 0x82475250, `restfpr_14` 0x8247529C, `savevmx_14` 0x82476280, `restvmx_14` 0x82476518, `savevmx_64` 0x82476314, `restvmx_64` 0x824765AC.
+2. **"Unrecognized instructions" were mostly real instructions the tool lacks** (`lhzu`, `sthu`, `lfsu`, `stfsu`, `eqv`, `addc`, `addme`, `subfze`, `bdzf`, many VMX integer ops). They were added in the patch.
+3. **XenonAnalyse finds 0 jump tables because this compiler emits different orders and inserts `nop`s.** `tools/find_jump_tables.py` resolves the dispatch by walking back from each `mtctr; bctr` and reading entries from the image: 112 tables (99 absolute, 9 byte-offset, 4 short-offset).
+4. **99 tables are stored inside `.text`** right after `bctr`; they were previously decoded as code. The patch passes their range (`data_start/data_end`) so they are skipped, and the function analyzer follows the case targets.
+5. **A `bdzf` chain is a real switch idiom here** (CTR decremented per case), not data. The 852 `bdzf` instructions that remain are code.
 
-- **Strong indication:** the 0 jump tables is a detection limit, not proof the game has none. XenonAnalyse matches fixed instruction patterns tuned for another game (its README says other games may need changed detection logic). Not yet verified by counting `mtctr`/`bctr` sites.
-- **Confirmed:** the output is not usable as is. The save/restore helper addresses must be found and set, otherwise prologue/epilogue code is not translated correctly.
-- **Hypothesis:** the many unrecognized `sthu`/`lhzu`/`lfsu`/`stfsu` and VMX128 (`vslh`, `vsrah`, ...) lines may come from decoding data as code or from tool gaps; the reason is not yet established.
-- Not tested: compiling the generated C++ for any target, ARM64 suitability, and any runtime behaviour. Nothing here has run on a Switch.
+## Limits and open items
+
+- **Not tested at runtime.** Nothing has been compiled into an executable, linked, or run. There is no runtime (kernel/XAM, memory, GPU, audio, input).
+- **ARM64 / Switch not tested.** This workspace has no AArch64 sysroot. Needs a devkitA64 build (CI).
+- **213 `mtctr; bctr` sites are not tables in `config/switch_tables.toml`.** From a sample categorisation these are mostly indirect calls through loaded pointers (175) and indexed pointer tables without a range check (39); the recompiler handles these as indirect calls. Not exhaustively verified.
+- **Semantics of new instructions are from the PowerPC definitions, not from running the game.** Higher-risk ones: `vpkswss/vpkswus/vpkshss/vpkuhus` operand order (derived from the full-vector-reversal convention), `vcfpuxws128`, `vsel128`, and `bdzf/bdnzt` (copy XenonRecomp's "assume `eq`" shortcut).
+- Optimisation options (`skip_lr`, `*_as_local`, ...) are off, so the output is large and slow. Enable only after a working runtime exists.
+- `setjmp/longjmp` addresses are not configured; not checked whether the game uses them.
 
 ## Next steps
 
-1. Locate the `__savegprlr_*`, `__restgprlr_*`, `__savefpr_*`, `__restfpr_*`, `__savevmx_*`, `__restvmx_*` helpers and set them in the TOML.
-2. Count `mtctr`+`bctr` sites and extend jump-table detection for this compiler's patterns.
-3. Check whether the unrecognized addresses fall in real code or in data inside `.text`.
-4. Resolve the 234 imports to names and group by subsystem.
+1. Resolve the 234 imports (`xam`, `xboxkrnl`) to names and group by subsystem.
+2. Build the generated code with devkitA64 in CI to find ARM64 problems.
+3. Write the minimal runtime (guest memory, threads, file I/O) and a boot test harness.

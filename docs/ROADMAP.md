@@ -9,8 +9,8 @@ Status labels: **Selesai**, **Berlangsung**, **Belum dikerjakan**, **Ditunda**.
 | Selesai | Reconstruct executable image | `default_reconstructed.pe` produced for static analysis. |
 | Selesai | Initial PowerPC disassembly | Entry-point area and `.text` section can be disassembled with LLVM. |
 | Selesai | Initial LINKDATA header/table survey | Counts and table boundaries recorded for ANS, BNS, and CNS. |
-| Berlangsung | Test XenonRecomp on the original XEX | Establish supported input workflow, function coverage, and generated output. |
-| Berlangsung | Map XEX imports and runtime dependencies | Identify required Xbox kernel/XAM services and game-specific dependencies. |
+| Selesai | Test XenonRecomp on the original XEX | 23,735 functions, 0 errors, syntax-checked on x86. See RECOMP_TEST.md. |
+| Belum dikerjakan | Map XEX imports and runtime dependencies | Identify required Xbox kernel/XAM services and game-specific dependencies. |
 | Berlangsung | Identify LINKDATA resource types | Validate candidate structures and determine extraction boundaries. |
 | Belum dikerjakan | Build repeatable archive indexer/extractor | Preserve original files; produce manifests and hashes. |
 | Belum dikerjakan | Validate model, texture, animation, and audio extraction | Require format-specific evidence and test viewers/converters. |
@@ -21,13 +21,12 @@ Status labels: **Selesai**, **Berlangsung**, **Belum dikerjakan**, **Ditunda**.
 
 ## Progress note (2026-12-19)
 
-- Added `scripts/xenonrecomp_test.sh`: reproducible, read-only workflow pinned to XenonRecomp `ddd128bc` (SHA-256 check of the reconstructed PE, build, XenonAnalyse step).
-- Baseline XenonRecomp run done on the original XEX: see [RECOMP_TEST.md](analysis/RECOMP_TEST.md) (23,965 function entries, 0 jump tables detected, 8 unspecified helper addresses, 8,723 unrecognized-instruction lines). Output is not yet usable; "Test XenonRecomp" stays **Berlangsung**.
-- Hypothesis (unverified): XenonRecomp supports ARM64 VMX via SIMDe per its README; actual Switch suitability still needs a build test.
+- XenonRecomp translates the whole XEX with 0 tool errors and 0 unrecognized instructions; output is in `recompiled/`. Details and limits: [RECOMP_TEST.md](analysis/RECOMP_TEST.md).
+- **Not yet done:** ARM64 compile, runtime, any execution. "Evaluate ARM64/Switch code-generation path" is the next step.
 
 ## Immediate priorities
 
-1. Run a controlled XenonRecomp test against the original `default.xex`.
-2. Save the exact tool revision, configuration, command, logs, generated function count, and failures.
-3. Map imported Xbox APIs before implementing runtime replacements.
-4. Continue LINKDATA format work only in ways that support extraction and runtime integration; do not block the executable experiment on complete archive classification.
+1. Resolve the 234 imports to names and group by subsystem (design the runtime from this).
+2. Compile the generated C++ for AArch64 with devkitA64 in CI; record failures.
+3. Minimal runtime: guest memory, threads, file I/O, then a boot test harness.
+4. Continue LINKDATA format work only where it supports extraction and runtime integration.

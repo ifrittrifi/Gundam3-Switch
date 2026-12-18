@@ -2,7 +2,7 @@
 
 Reverse-engineering and porting research for **Dynasty Warriors: Gundam 3 (Xbox 360)**, with the long-term goal of a native Nintendo Switch homebrew application (`.nro`).
 
-> **Current status:** initial extraction and executable/archive reconnaissance completed. No native Switch build exists yet.
+> **Current status:** the XEX is statically recompiled to C++ (23,735 functions, 0 tool errors, syntax-checked on x86). Nothing has run yet: there is no runtime and no Switch/ARM64 build. See [RECOMP_TEST.md](docs/analysis/RECOMP_TEST.md).
 
 ## Project goals
 
@@ -20,6 +20,13 @@ Reverse-engineering and porting research for **Dynasty Warriors: Gundam 3 (Xbox 
 | `docs/analysis/EXECUTABLE.md` | XEX/PE metadata and code-analysis findings |
 | `docs/analysis/LINKDATA.md` | LINKDATA archive format observations |
 | `docs/analysis/ASSET_REFERENCES.md` | Action, sound, and resource references found in the executable |
+| `docs/analysis/RECOMP_TEST.md` | XenonRecomp results, findings, and limits |
+| `scripts/recompile_all.sh` | Reproducible pipeline: XEX to C++ (+ syntax check) |
+| `tools/` | `xex_dump.cpp` (image dump), `find_jump_tables.py` (jump table finder) |
+| `patches/xenonrecomp-gundam3.patch` | Patch for XenonRecomp `ddd128bc` (instructions, switch tables) |
+| `config/` | `gundam3.toml` and generated `switch_tables.toml` |
+| `recompiled/ppc_recomp_output.tar.xz` | Generated C++ (about 93 MB unpacked; 4.6 MB packed) |
+| `reports/` | Tool logs and jump table report |
 
 ## Current source data
 
@@ -30,7 +37,7 @@ The working extraction is kept outside this repository:
 - Reconstructed PE for analysis: `default_reconstructed.pe`
 - Main data directory: `Data/`
 
-Do not commit the original ISO, extracted multi-gigabyte archives, copyrighted game assets, or generated bulk dumps to this repository. Commit compact reports, scripts, hashes, and reproducible analysis notes instead.
+Do not commit the original ISO, `default.xex`, extracted multi-gigabyte archives, or game assets. The recompiled C++ is derived from the game's code, so **this repository must stay private**. It is committed as one compressed archive, and can be regenerated with `scripts/recompile_all.sh`.
 
 ## Important technical direction
 
