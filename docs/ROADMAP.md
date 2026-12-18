@@ -19,6 +19,12 @@ Status labels: **Selesai**, **Berlangsung**, **Belum dikerjakan**, **Ditunda**.
 | Belum dikerjakan | Build and test a minimal NRO | First milestone is a bootable test harness, not the complete game. |
 | Belum dikerjakan | Integrate game code and original resources | Incremental subsystem integration and regression testing. |
 
+## Progress note (2026-12-19)
+
+- Added `scripts/xenonrecomp_test.sh`: reproducible, read-only workflow pinned to XenonRecomp `ddd128bc` (SHA-256 check of the reconstructed PE, build, XenonAnalyse step).
+- Baseline XenonRecomp run done on the original XEX: see [RECOMP_TEST.md](analysis/RECOMP_TEST.md) (23,965 function entries, 0 jump tables detected, 8 unspecified helper addresses, 8,723 unrecognized-instruction lines). Output is not yet usable; "Test XenonRecomp" stays **Berlangsung**.
+- Hypothesis (unverified): XenonRecomp supports ARM64 VMX via SIMDe per its README; actual Switch suitability still needs a build test.
+
 ## Immediate priorities
 
 1. Run a controlled XenonRecomp test against the original `default.xex`.
