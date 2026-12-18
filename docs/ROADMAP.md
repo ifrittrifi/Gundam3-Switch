@@ -15,7 +15,7 @@ Status labels: **Selesai**, **Berlangsung**, **Belum dikerjakan**, **Ditunda**.
 | Belum dikerjakan | Build repeatable archive indexer/extractor | Preserve original files; produce manifests and hashes. |
 | Belum dikerjakan | Validate model, texture, animation, and audio extraction | Require format-specific evidence and test viewers/converters. |
 | Belum dikerjakan | Implement/adapt runtime services | Memory, threading, file I/O, graphics, audio, input, and system APIs. |
-| Berlangsung | Evaluate ARM64/Switch code-generation path | CI jobs `recomp-arm64-check` (clang, AArch64) and `recomp-devkita64` added; not run yet. |
+| Berlangsung | Evaluate ARM64/Switch code-generation path | CI jobs `recomp-arm64-check` (clang, AArch64) and `recomp-aarch64-lib` added; not run yet. |
 | Berlangsung | Build and test a minimal NRO | Harness in `switch/` uses MesaBO2-Switch (Vulkan). Source-checked only; CI build and console test pending. See [RENDERER.md](RENDERER.md). |
 | Belum dikerjakan | Integrate game code and original resources | Incremental subsystem integration and regression testing. |
 

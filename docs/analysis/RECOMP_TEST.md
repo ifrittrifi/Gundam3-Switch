@@ -42,5 +42,5 @@ Final result: **23,735 function bodies, 97 generated files (about 93 MB of C++),
 ## Next steps
 
 1. (Done) Imports mapped: [IMPORTS.md](IMPORTS.md).
-2. Build the generated code for AArch64 in CI (`build-nro` jobs `recomp-arm64-check`, `recomp-devkita64`); not run yet. The recompiled code builds into `gundam3_recomp` via `switch/CMakeLists.txt` (`-DGUNDAM3_BUILD_RECOMP=ON`); only the CMake configure step and one object file were checked, on x86.
+2. Build the generated code for AArch64 in CI (`build-nro` jobs `recomp-arm64-check`, `recomp-aarch64-lib`); not run yet. The recompiled code builds into `gundam3_recomp` via `switch/CMakeLists.txt` (`-DGUNDAM3_BUILD_RECOMP=ON`); only the CMake configure step and one object file were checked, on x86.
 3. Write the minimal runtime (guest memory, threads, file I/O) and a boot test harness.

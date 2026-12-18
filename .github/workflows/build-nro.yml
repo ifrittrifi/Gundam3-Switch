@@ -1,6 +1,6 @@
 # Builds the render harness NRO with devkitA64 and the pinned MesaBO2 SDK. Manual run or push to main.
 # Jobs: harness (render test NRO), recomp-arm64-check (clang, AArch64 syntax check of the recompiled code),
-# recomp-devkita64 (experimental: compile the recompiled code with devkitA64; failures are expected to be informative).
+# recomp-aarch64-lib (compile the recompiled code with clang against the devkitA64 sysroot into libgundam3_recomp.a).
 name: build-nro
 on:
   workflow_dispatch:
@@ -70,36 +70,25 @@ jobs:
           path: ${{ runner.temp }}/recomp/logs
           if-no-files-found: ignore
 
-  recomp-devkita64:
+  recomp-aarch64-lib:
     runs-on: ubuntu-24.04
     timeout-minutes: 340
-    continue-on-error: true   # experimental: generated code targets clang; devkitA64 uses gcc
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: ifrittrifi/MesaBO2-Switch
-          path: third_party/mesabo2-switch
-      - name: Fetch SDK and SIMDe
+      - name: SIMDe (pinned to the commit used by XenonRecomp ddd128bc)
         run: |
-          set -eu
-          out=$(sh third_party/mesabo2-switch/tools/fetch-sdk.sh "$RUNNER_TEMP/sdk")
-          echo "$out" | tail -n1 >> "$GITHUB_ENV"
           git clone --filter=blob:none https://github.com/simd-everywhere/simde-no-tests "$RUNNER_TEMP/simde"
           git -C "$RUNNER_TEMP/simde" checkout a532a12ca9bbdc5e6547eb602e6256b71a5377d4
-      - name: Build recompiled code with devkitA64
+      - name: Compile recompiled code with clang against devkitA64
         run: |
-          docker run --rm -e MESA_SDK=/mesa-sdk -v "$MESA_SDK:/mesa-sdk:ro" -v "$RUNNER_TEMP/simde:/simde:ro" \
-            -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/out:/out" devkitpro/devkita64:latest sh -euc '
-              dkp-pacman -S --needed --noconfirm switch-cmake switch-zlib switch-libexpat >/dev/null
-              export DEVKITPRO=/opt/devkitpro
-              cmake -S /src/switch -B /out/recomp -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake \
-                -DMESA_SDK=/mesa-sdk -DMESABO2_DIR=/src/third_party/mesabo2-switch \
-                -DGUNDAM3_BUILD_RECOMP=ON -DGUNDAM3_SIMDE_DIR=/simde
-              cmake --build /out/recomp --target gundam3_recomp -j"$(nproc)" 2>&1 | tee /out/recomp-build.log'
+          docker run --rm -v "$RUNNER_TEMP/simde:/simde:ro" -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/out:/out" \
+            devkitpro/devkita64:latest bash -euo pipefail -c '
+              /src/scripts/build_recomp_aarch64.sh /src/recompiled/ppc_recomp_output.tar.xz /simde /out/recomp 2>&1 | tee /out/recomp-build.log'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: recomp-devkita64-log
-          path: ${{ runner.temp }}/out/recomp-build.log
+          name: recomp-aarch64-lib
+          path: |
+            ${{ runner.temp }}/out/recomp/libgundam3_recomp.a
+            ${{ runner.temp }}/out/recomp-build.log
           if-no-files-found: ignore

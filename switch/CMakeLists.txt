@@ -16,12 +16,15 @@ add_executable(gundam3_harness main.cpp)
 target_link_libraries(gundam3_harness PRIVATE MesaBO2::Runtime)
 
 # ---- Recompiled game code (from default.xex) ------------------------------------------------------------
-# EXPERIMENTAL: compiles ~93 MB of generated C++ into a static library. There is no runtime yet, so this is
-# not linked into the NRO; it only shows whether the code builds for AArch64. Needs SIMDe (pinned in the
+# EXPERIMENTAL, clang only (devkitA64's gcc fails: __builtin_assume is missing). CI builds the AArch64 library with
+# scripts/build_recomp_aarch64.sh instead. There is no runtime yet, so the code is not linked into the NRO. Needs SIMDe (pinned in the
 # XenonRecomp submodule: simd-everywhere/simde-no-tests a532a12ca9bbdc5e6547eb602e6256b71a5377d4).
 option(GUNDAM3_BUILD_RECOMP "Build the recompiled game code as a static library" OFF)
 set(GUNDAM3_SIMDE_DIR "" CACHE PATH "SIMDe checkout (contains x86/sse.h)")
 if(GUNDAM3_BUILD_RECOMP)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        message(FATAL_ERROR "GUNDAM3_BUILD_RECOMP needs clang (set CMAKE_CXX_COMPILER); gcc lacks __builtin_assume")
+    endif()
     if(NOT EXISTS "${GUNDAM3_SIMDE_DIR}/x86/sse.h")
         message(FATAL_ERROR "Set -DGUNDAM3_SIMDE_DIR to a SIMDe checkout")
     endif()
