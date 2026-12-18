@@ -18,7 +18,7 @@ target_link_libraries(gundam3_harness PRIVATE MesaBO2::Runtime)
 # ---- Recompiled game code (from default.xex) ------------------------------------------------------------
 # EXPERIMENTAL: compiles ~93 MB of generated C++ into a static library. There is no runtime yet, so this is
 # not linked into the NRO; it only shows whether the code builds for AArch64. Needs SIMDe (pinned in the
-# XenonRecomp submodule: simd-everywhere/simde a532a12ca9bbdc5e6547eb602e6256b71a5377d4).
+# XenonRecomp submodule: simd-everywhere/simde-no-tests a532a12ca9bbdc5e6547eb602e6256b71a5377d4).
 option(GUNDAM3_BUILD_RECOMP "Build the recompiled game code as a static library" OFF)
 set(GUNDAM3_SIMDE_DIR "" CACHE PATH "SIMDe checkout (contains x86/sse.h)")
 if(GUNDAM3_BUILD_RECOMP)
