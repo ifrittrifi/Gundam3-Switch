@@ -24,7 +24,8 @@ ninja -C "$XR/build" > "$WORK/report/build.log" 2>&1
 
 # 2. Dump the decrypted image, then find jump tables (XenonAnalyse finds 0 here)
 "$REPO/scripts/build_xex_dump.sh" "$XR" "$WORK/xex_dump"
-"$WORK/xex_dump" "$XEX" "$WORK/image.bin" | tee "$WORK/report/sections.txt"
+"$WORK/xex_dump" "$XEX" "$WORK/image.bin" "$WORK/imports_raw.tsv" | tee "$WORK/report/sections.txt"
+python3 -I "$REPO/tools/map_imports.py" "$WORK/imports_raw.tsv" "$WORK/image.bin" --tsv "$WORK/report/import_map.tsv" > "$WORK/report/imports.md"
 python3 -I "$REPO/tools/find_jump_tables.py" "$WORK/image.bin" "$WORK/switch_tables.toml" --report "$WORK/report/jumptables.txt"
 
 # 3. Recompile (paths in the TOML are relative to the TOML's folder)

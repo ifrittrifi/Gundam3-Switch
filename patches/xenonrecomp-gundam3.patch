@@ -505,3 +505,48 @@ index 534e503..62520b2 100644
  };
  
  struct RecompilerMidAsmHook
+diff --git a/XenonUtils/image.h b/XenonUtils/image.h
+index be61119..b39ea9a 100644
+--- a/XenonUtils/image.h
++++ b/XenonUtils/image.h
+@@ -2,11 +2,24 @@
+ #include <memory>
+ #include <string>
+ #include <set>
++#include <vector>
++#include <cstdint>
+ #include <section.h>
+ #include "symbol_table.h"
+ 
++// Gundam3 patch: record of every XEX import (resolved or not)
++struct ImportRecord
++{
++    std::string library;
++    uint32_t ordinal{};
++    uint32_t address{}; // thunk address in the guest image
++    uint32_t type{};    // 0 = variable import, otherwise function
++    std::string name;   // empty if the ordinal is not in XenonUtils' tables
++};
++
+ struct Image
+ {
++    std::vector<ImportRecord> imports{};
+     std::unique_ptr<uint8_t[]> data{};
+     size_t base{};
+     uint32_t size{};
+diff --git a/XenonUtils/xex.cpp b/XenonUtils/xex.cpp
+index 4e79042..8ecc964 100644
+--- a/XenonUtils/xex.cpp
++++ b/XenonUtils/xex.cpp
+@@ -330,6 +330,11 @@ Image Xex2LoadImage(const uint8_t* data, size_t dataSize)
+                 auto originalData = originalThunk;
+                 originalData->data = ByteSwap(originalData->data);
+ 
++                {
++                    auto found = names->find(originalData->originalData.ordinal);
++                    image.imports.push_back({ std::string(stringTable[i]), (uint32_t)originalData->originalData.ordinal, (uint32_t)descriptors[im].firstThunk, (uint32_t)originalData->originalData.type, found != names->end() ? std::string(found->second) : std::string() });
++                }
++
+                 if (originalData->originalData.type != 0)
+                 {
+                     uint32_t thunk[4] = { 0x00000060, 0x00000060, 0x00000060, 0x2000804E };

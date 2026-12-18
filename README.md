@@ -22,11 +22,12 @@ Reverse-engineering and porting research for **Dynasty Warriors: Gundam 3 (Xbox 
 | `docs/analysis/ASSET_REFERENCES.md` | Action, sound, and resource references found in the executable |
 | `docs/analysis/RECOMP_TEST.md` | XenonRecomp results, findings, and limits |
 | `scripts/recompile_all.sh` | Reproducible pipeline: XEX to C++ (+ syntax check) |
-| `tools/` | `xex_dump.cpp` (image dump), `find_jump_tables.py` (jump table finder) |
+| `tools/` | `xex_dump.cpp` (image + imports dump), `find_jump_tables.py`, `map_imports.py` |
 | `patches/xenonrecomp-gundam3.patch` | Patch for XenonRecomp `ddd128bc` (instructions, switch tables) |
 | `config/` | `gundam3.toml` and generated `switch_tables.toml` |
+| `docs/analysis/IMPORTS.md` | 241 XEX imports mapped to runtime subsystems |
 | `docs/RENDERER.md` | Vulkan renderer plan with MesaBO2-Switch |
-| `switch/` | Render harness NRO (Vulkan via MesaBO2-Switch) |
+| `switch/` | Render harness NRO (Vulkan via MesaBO2-Switch); option `GUNDAM3_BUILD_RECOMP` builds the recompiled code as a library |
 | `recompiled/ppc_recomp_output.tar.xz` | Generated C++ (about 93 MB unpacked; 4.6 MB packed) |
 | `reports/` | Tool logs and jump table report |
 

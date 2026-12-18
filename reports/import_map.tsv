@@ -1,0 +1,242 @@
+category	library	name	ordinal	kind	direct_call_sites
+Audio / voice	xam.xex	XamVoiceClose	783	function	3
+Audio / voice	xam.xex	XamVoiceCreate	780	function	1
+Audio / voice	xam.xex	XamVoiceHeadsetPresent	781	function	1
+Audio / voice	xam.xex	XamVoiceSubmitPacket	782	function	2
+Audio / voice	xboxkrnl.exe	XAudioGetSpeakerConfig	511	function	1
+Audio / voice	xboxkrnl.exe	XAudioGetVoiceCategoryVolume	504	function	1
+Audio / voice	xboxkrnl.exe	XAudioRegisterRenderDriverClient	499	function	1
+Audio / voice	xboxkrnl.exe	XAudioSubmitRenderDriverFrame	501	function	1
+Audio / voice	xboxkrnl.exe	XAudioUnregisterRenderDriverClient	500	function	1
+Audio / voice	xboxkrnl.exe	XMACreateContext	548	function	1
+Audio / voice	xboxkrnl.exe	XMAReleaseContext	550	function	1
+Exceptions / debug / halt	xboxkrnl.exe	DbgBreakPoint	1	function	1
+Exceptions / debug / halt	xboxkrnl.exe	DbgPrint	3	function	5
+Exceptions / debug / halt	xboxkrnl.exe	HalReturnToFirmware	40	function	1
+Exceptions / debug / halt	xboxkrnl.exe	KeBugCheck	82	function	7
+Exceptions / debug / halt	xboxkrnl.exe	KeBugCheckEx	83	function	4
+Exceptions / debug / halt	xboxkrnl.exe	RtlRaiseException	310	function	3
+Exceptions / debug / halt	xboxkrnl.exe	RtlUnwind	327	function	2
+Exceptions / debug / halt	xboxkrnl.exe	__C_specific_handler	421	function	0
+Executable / system info / crypto	xam.xex	XGetGameRegion	972	function	2
+Executable / system info / crypto	xam.xex	XGetLanguage	973	function	1
+Executable / system info / crypto	xam.xex	XMsgCancelIORequest	504	function	3
+Executable / system info / crypto	xam.xex	XMsgInProcessCall	500	function	5
+Executable / system info / crypto	xam.xex	XMsgStartIORequest	503	function	21
+Executable / system info / crypto	xam.xex	XamGetExecutionId	640	function	1
+Executable / system info / crypto	xam.xex	XamGetSystemVersion	642	function	4
+Executable / system info / crypto	xam.xex	XamLoaderLaunchTitle	420	function	1
+Executable / system info / crypto	xam.xex	XamLoaderTerminateTitle	425	function	2
+Executable / system info / crypto	xboxkrnl.exe	ExGetXConfigSetting	16	function	12
+Executable / system info / crypto	xboxkrnl.exe	ExLoadedCommandLine	430	variable	0
+Executable / system info / crypto	xboxkrnl.exe	ExRegisterTitleTerminateNotification	21	function	12
+Executable / system info / crypto	xboxkrnl.exe	RtlImageXexHeaderField	299	function	2
+Executable / system info / crypto	xboxkrnl.exe	XboxHardwareInfo	342	variable	0
+Executable / system info / crypto	xboxkrnl.exe	XboxKrnlVersion	344	variable	0
+Executable / system info / crypto	xboxkrnl.exe	XeCryptSha	402	function	7
+Executable / system info / crypto	xboxkrnl.exe	XeKeysConsolePrivateKeySign	598	function	1
+Executable / system info / crypto	xboxkrnl.exe	XeKeysConsoleSignatureVerification	599	function	1
+Executable / system info / crypto	xboxkrnl.exe	XexCheckExecutablePrivilege	404	function	5
+Executable / system info / crypto	xboxkrnl.exe	XexExecutableModuleHandle	403	variable	0
+Executable / system info / crypto	xboxkrnl.exe	XexGetModuleHandle	405	function	2
+Executable / system info / crypto	xboxkrnl.exe	XexGetProcedureAddress	407	function	3
+Executable / system info / crypto	xboxkrnl.exe	XexLoadImage	409	function	1
+Executable / system info / crypto	xboxkrnl.exe	XexUnloadImage	417	function	1
+Input	xam.xex	XamInputGetCapabilities	400	function	1
+Input	xam.xex	XamInputGetKeystrokeEx	408	function	1
+Input	xam.xex	XamInputGetState	401	function	1
+Input	xam.xex	XamInputSetState	402	function	1
+Memory	xam.xex	XamAlloc	490	function	5
+Memory	xam.xex	XamFree	492	function	6
+Memory	xboxkrnl.exe	ExAllocatePoolTypeWithTag	11	function	2
+Memory	xboxkrnl.exe	ExFreePool	15	function	3
+Memory	xboxkrnl.exe	MmAllocatePhysicalMemoryEx	186	function	4
+Memory	xboxkrnl.exe	MmFreePhysicalMemory	189	function	5
+Memory	xboxkrnl.exe	MmGetPhysicalAddress	190	function	11
+Memory	xboxkrnl.exe	MmMapIoSpace	194	function	1
+Memory	xboxkrnl.exe	MmQueryAddressProtect	196	function	2
+Memory	xboxkrnl.exe	NtAllocateVirtualMemory	204	function	12
+Memory	xboxkrnl.exe	NtFreeVirtualMemory	220	function	9
+Memory	xboxkrnl.exe	NtQueryVirtualMemory	238	function	2
+Network	xam.xex	NetDll_WSACleanup	2	function	1
+Network	xam.xex	NetDll_WSAGetLastError	27	function	1
+Network	xam.xex	NetDll_WSASetLastError	28	function	1
+Network	xam.xex	NetDll_WSAStartup	1	function	1
+Network	xam.xex	NetDll_XNetGetEthernetLinkStatus	75	function	1
+Network	xam.xex	NetDll_XNetGetTitleXnAddr	73	function	1
+Network	xam.xex	NetDll_XNetInAddrToXnAddr	60	function	1
+Network	xam.xex	NetDll_XNetXnAddrToInAddr	57	function	1
+Network	xam.xex	NetDll_XNetXnAddrToMachineId	64	function	1
+Network	xam.xex	NetDll___WSAFDIsSet	34	function	1
+Network	xam.xex	NetDll_accept	14	function	1
+Network	xam.xex	NetDll_bind	11	function	1
+Network	xam.xex	NetDll_closesocket	4	function	1
+Network	xam.xex	NetDll_connect	12	function	1
+Network	xam.xex	NetDll_getpeername	10	function	1
+Network	xam.xex	NetDll_getsockname	9	function	1
+Network	xam.xex	NetDll_ioctlsocket	6	function	1
+Network	xam.xex	NetDll_listen	13	function	1
+Network	xam.xex	NetDll_recv	18	function	1
+Network	xam.xex	NetDll_recvfrom	20	function	1
+Network	xam.xex	NetDll_select	15	function	1
+Network	xam.xex	NetDll_send	22	function	1
+Network	xam.xex	NetDll_sendto	24	function	1
+Network	xam.xex	NetDll_setsockopt	7	function	1
+Network	xam.xex	NetDll_socket	3	function	1
+Network	xam.xex	XNetLogonGetTitleID	310	function	2
+Notifications	xam.xex	XNotifyGetNext	651	function	2
+Notifications	xam.xex	XamNotifyCreateListener	650	function	2
+Other	xboxkrnl.exe	KiApcNormalRoutineNop	479	function	1
+Storage / content / files	xam.xex	XamContentClose	602	function	1
+Storage / content / files	xam.xex	XamContentCreateEnumerator	604	function	1
+Storage / content / files	xam.xex	XamContentCreateEx	601	function	1
+Storage / content / files	xam.xex	XamContentGetCreator	610	function	1
+Storage / content / files	xam.xex	XamContentGetDeviceData	606	function	1
+Storage / content / files	xam.xex	XamContentSetThumbnail	608	function	1
+Storage / content / files	xam.xex	XamEnumerate	592	function	1
+Storage / content / files	xboxkrnl.exe	IoCheckShareAccess	52	function	2
+Storage / content / files	xboxkrnl.exe	IoCompleteRequest	53	function	11
+Storage / content / files	xboxkrnl.exe	IoCreateDevice	55	function	1
+Storage / content / files	xboxkrnl.exe	IoDeleteDevice	57	function	1
+Storage / content / files	xboxkrnl.exe	IoDismountVolume	59	function	2
+Storage / content / files	xboxkrnl.exe	IoDismountVolumeByFileHandle	60	function	1
+Storage / content / files	xboxkrnl.exe	IoInvalidDeviceRequest	65	function	0
+Storage / content / files	xboxkrnl.exe	IoRemoveShareAccess	69	function	2
+Storage / content / files	xboxkrnl.exe	IoSetShareAccess	71	function	3
+Storage / content / files	xboxkrnl.exe	NtCreateFile	210	function	4
+Storage / content / files	xboxkrnl.exe	NtDeviceIoControlFile	217	function	2
+Storage / content / files	xboxkrnl.exe	NtFlushBuffersFile	219	function	2
+Storage / content / files	xboxkrnl.exe	NtOpenFile	223	function	5
+Storage / content / files	xboxkrnl.exe	NtQueryDirectoryFile	228	function	0
+Storage / content / files	xboxkrnl.exe	NtQueryFullAttributesFile	231	function	0
+Storage / content / files	xboxkrnl.exe	NtQueryInformationFile	232	function	2
+Storage / content / files	xboxkrnl.exe	NtQueryVolumeInformationFile	239	function	5
+Storage / content / files	xboxkrnl.exe	NtReadFile	240	function	3
+Storage / content / files	xboxkrnl.exe	NtReadFileScatter	241	function	0
+Storage / content / files	xboxkrnl.exe	NtSetInformationFile	247	function	4
+Storage / content / files	xboxkrnl.exe	NtWriteFile	255	function	9
+Storage / content / files	xboxkrnl.exe	NtWriteFileGather	256	function	1
+Storage / content / files	xboxkrnl.exe	ObCreateSymbolicLink	259	function	2
+Storage / content / files	xboxkrnl.exe	ObDeleteSymbolicLink	260	function	4
+Storage / content / files	xboxkrnl.exe	StfsControlDevice	602	function	0
+Storage / content / files	xboxkrnl.exe	StfsCreateDevice	601	function	0
+Strings / CRT / time	xboxkrnl.exe	RtlCompareMemoryUlong	283	function	7
+Strings / CRT / time	xboxkrnl.exe	RtlCompareStringN	285	function	2
+Strings / CRT / time	xboxkrnl.exe	RtlFillMemoryUlong	294	function	1
+Strings / CRT / time	xboxkrnl.exe	RtlFreeAnsiString	295	function	1
+Strings / CRT / time	xboxkrnl.exe	RtlInitAnsiString	300	function	16
+Strings / CRT / time	xboxkrnl.exe	RtlInitUnicodeString	301	function	1
+Strings / CRT / time	xboxkrnl.exe	RtlMultiByteToUnicodeN	307	function	1
+Strings / CRT / time	xboxkrnl.exe	RtlNtStatusToDosError	309	function	6
+Strings / CRT / time	xboxkrnl.exe	RtlTimeFieldsToTime	319	function	6
+Strings / CRT / time	xboxkrnl.exe	RtlTimeToTimeFields	320	function	6
+Strings / CRT / time	xboxkrnl.exe	RtlUnicodeStringToAnsiString	322	function	1
+Strings / CRT / time	xboxkrnl.exe	RtlUnicodeToMultiByteN	323	function	1
+Strings / CRT / time	xboxkrnl.exe	RtlUpcaseUnicodeChar	329	function	2
+Strings / CRT / time	xboxkrnl.exe	_snprintf	314	function	9
+Strings / CRT / time	xboxkrnl.exe	_vsnprintf	333	function	1
+Strings / CRT / time	xboxkrnl.exe	sprintf	315	function	7
+System UI dialogs	xam.xex	XamShowDeviceSelectorUI	715	function	1
+System UI dialogs	xam.xex	XamShowFriendsUI	703	function	1
+System UI dialogs	xam.xex	XamShowGamerCardUIForXUID	725	function	1
+System UI dialogs	xam.xex	XamShowKeyboardUI	705	function	1
+System UI dialogs	xam.xex	XamShowMessageBoxUI	714	function	1
+System UI dialogs	xam.xex	XamShowMessageBoxUIEx	732	function	1
+System UI dialogs	xam.xex	XamShowSigninUI	700	function	1
+Threads / sync / objects	xam.xex	XamTaskCloseHandle	433	function	1
+Threads / sync / objects	xam.xex	XamTaskSchedule	431	function	1
+Threads / sync / objects	xam.xex	XamTaskShouldExit	435	function	1
+Threads / sync / objects	xboxkrnl.exe	ExCreateThread	13	function	2
+Threads / sync / objects	xboxkrnl.exe	ExSemaphoreObjectType	23	variable	0
+Threads / sync / objects	xboxkrnl.exe	ExTerminateThread	25	function	2
+Threads / sync / objects	xboxkrnl.exe	ExThreadObjectType	27	variable	0
+Threads / sync / objects	xboxkrnl.exe	KeAcquireSpinLockAtRaisedIrql	77	function	1
+Threads / sync / objects	xboxkrnl.exe	KeCertMonitorData	614	variable	0
+Threads / sync / objects	xboxkrnl.exe	KeDebugMonitorData	89	variable	0
+Threads / sync / objects	xboxkrnl.exe	KeDelayExecutionThread	90	function	1
+Threads / sync / objects	xboxkrnl.exe	KeEnterCriticalRegion	95	function	8
+Threads / sync / objects	xboxkrnl.exe	KeGetCurrentProcessType	102	function	48
+Threads / sync / objects	xboxkrnl.exe	KeInitializeDpc	111	function	1
+Threads / sync / objects	xboxkrnl.exe	KeLeaveCriticalRegion	125	function	8
+Threads / sync / objects	xboxkrnl.exe	KeLockL2	107	function	1
+Threads / sync / objects	xboxkrnl.exe	KeQueryBasePriorityThread	129	function	1
+Threads / sync / objects	xboxkrnl.exe	KeQueryPerformanceFrequency	131	function	3
+Threads / sync / objects	xboxkrnl.exe	KeQuerySystemTime	132	function	8
+Threads / sync / objects	xboxkrnl.exe	KeReleaseSemaphore	136	function	1
+Threads / sync / objects	xboxkrnl.exe	KeReleaseSpinLockFromRaisedIrql	137	function	1
+Threads / sync / objects	xboxkrnl.exe	KeResetEvent	143	function	8
+Threads / sync / objects	xboxkrnl.exe	KeSetAffinityThread	151	function	1
+Threads / sync / objects	xboxkrnl.exe	KeSetBasePriorityThread	153	function	3
+Threads / sync / objects	xboxkrnl.exe	KeSetCurrentProcessType	154	function	2
+Threads / sync / objects	xboxkrnl.exe	KeSetEvent	157	function	25
+Threads / sync / objects	xboxkrnl.exe	KeTimeStampBundle	173	variable	0
+Threads / sync / objects	xboxkrnl.exe	KeTlsAlloc	338	function	2
+Threads / sync / objects	xboxkrnl.exe	KeTlsFree	339	function	2
+Threads / sync / objects	xboxkrnl.exe	KeTlsGetValue	340	function	10
+Threads / sync / objects	xboxkrnl.exe	KeTlsSetValue	341	function	11
+Threads / sync / objects	xboxkrnl.exe	KeUnlockL2	108	function	1
+Threads / sync / objects	xboxkrnl.exe	KeWaitForMultipleObjects	175	function	2
+Threads / sync / objects	xboxkrnl.exe	KeWaitForSingleObject	176	function	18
+Threads / sync / objects	xboxkrnl.exe	KfAcquireSpinLock	177	function	12
+Threads / sync / objects	xboxkrnl.exe	KfReleaseSpinLock	180	function	13
+Threads / sync / objects	xboxkrnl.exe	NtCancelTimer	205	function	1
+Threads / sync / objects	xboxkrnl.exe	NtClearEvent	206	function	1
+Threads / sync / objects	xboxkrnl.exe	NtClose	207	function	16
+Threads / sync / objects	xboxkrnl.exe	NtCreateEvent	209	function	3
+Threads / sync / objects	xboxkrnl.exe	NtCreateSemaphore	213	function	1
+Threads / sync / objects	xboxkrnl.exe	NtCreateTimer	215	function	1
+Threads / sync / objects	xboxkrnl.exe	NtDuplicateObject	218	function	1
+Threads / sync / objects	xboxkrnl.exe	NtReleaseSemaphore	243	function	1
+Threads / sync / objects	xboxkrnl.exe	NtResumeThread	245	function	1
+Threads / sync / objects	xboxkrnl.exe	NtSetEvent	246	function	1
+Threads / sync / objects	xboxkrnl.exe	NtSetTimerEx	250	function	1
+Threads / sync / objects	xboxkrnl.exe	NtSuspendThread	252	function	1
+Threads / sync / objects	xboxkrnl.exe	NtWaitForMultipleObjectsEx	254	function	1
+Threads / sync / objects	xboxkrnl.exe	NtWaitForSingleObjectEx	253	function	6
+Threads / sync / objects	xboxkrnl.exe	ObDereferenceObject	261	function	21
+Threads / sync / objects	xboxkrnl.exe	ObIsTitleObject	265	function	2
+Threads / sync / objects	xboxkrnl.exe	ObLookupThreadByThreadId	267	function	1
+Threads / sync / objects	xboxkrnl.exe	ObOpenObjectByPointer	270	function	1
+Threads / sync / objects	xboxkrnl.exe	ObReferenceObject	271	function	1
+Threads / sync / objects	xboxkrnl.exe	ObReferenceObjectByHandle	272	function	6
+Threads / sync / objects	xboxkrnl.exe	RtlEnterCriticalSection	293	function	809
+Threads / sync / objects	xboxkrnl.exe	RtlInitializeCriticalSection	302	function	49
+Threads / sync / objects	xboxkrnl.exe	RtlInitializeCriticalSectionAndSpinCount	303	function	5
+Threads / sync / objects	xboxkrnl.exe	RtlLeaveCriticalSection	304	function	1032
+Threads / sync / objects	xboxkrnl.exe	RtlTryEnterCriticalSection	321	function	3
+User / profile / Live	xam.xex	XamSessionCreateHandle	790	function	1
+User / profile / Live	xam.xex	XamSessionRefObjByHandle	791	function	13
+User / profile / Live	xam.xex	XamUserAreUsersFriends	531	function	2
+User / profile / Live	xam.xex	XamUserCheckPrivilege	530	function	3
+User / profile / Live	xam.xex	XamUserCreateStatsEnumerator	759	function	1
+User / profile / Live	xam.xex	XamUserGetDeviceContext	520	function	1
+User / profile / Live	xam.xex	XamUserGetName	526	function	1
+User / profile / Live	xam.xex	XamUserGetSigninState	528	function	4
+User / profile / Live	xam.xex	XamUserGetXUID	522	function	1
+User / profile / Live	xam.xex	XamUserReadProfileSettings	537	function	3
+Video / GPU (Vd*)	xam.xex	XGetAVPack	971	function	1
+Video / GPU (Vd*)	xam.xex	XGetVideoMode	977	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdCallGraphicsNotificationRoutines	433	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdEnableDisableClockGating	436	function	2
+Video / GPU (Vd*)	xboxkrnl.exe	VdEnableRingBufferRPtrWriteBack	438	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdGetCurrentDisplayGamma	441	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdGetCurrentDisplayInformation	442	function	3
+Video / GPU (Vd*)	xboxkrnl.exe	VdGetSystemCommandBuffer	445	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdGlobalDevice	446	variable	0
+Video / GPU (Vd*)	xboxkrnl.exe	VdGlobalXamDevice	447	variable	0
+Video / GPU (Vd*)	xboxkrnl.exe	VdGpuClockInMHz	448	variable	0
+Video / GPU (Vd*)	xboxkrnl.exe	VdHSIOCalibrationLock	449	variable	0
+Video / GPU (Vd*)	xboxkrnl.exe	VdInitializeEngines	450	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdInitializeRingBuffer	451	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdInitializeScalerCommandBuffer	453	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdIsHSIOTrainingSucceeded	454	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdPersistDisplay	455	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdQueryVideoFlags	457	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdQueryVideoMode	458	function	3
+Video / GPU (Vd*)	xboxkrnl.exe	VdRetrainEDRAM	617	function	2
+Video / GPU (Vd*)	xboxkrnl.exe	VdRetrainEDRAMWorker	618	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdSetDisplayMode	467	function	1
+Video / GPU (Vd*)	xboxkrnl.exe	VdSetGraphicsInterruptCallback	469	function	2
+Video / GPU (Vd*)	xboxkrnl.exe	VdSetSystemCommandBufferGpuIdentifierAddress	473	function	3
+Video / GPU (Vd*)	xboxkrnl.exe	VdShutdownEngines	476	function	2
+Video / GPU (Vd*)	xboxkrnl.exe	VdSwap	603	function	1

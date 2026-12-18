@@ -25,7 +25,7 @@ Decision (owner request, 2026-12-19): rendering on Switch uses **[MesaBO2-Switch
 
 ## What the renderer still has to do (Hypothesis, not yet analysed)
 
-The XEX imports only `xam.xex` and `xboxkrnl.exe`, so the Direct3D 9 style library is most likely statically linked inside the game code and writes GPU commands itself. Two ways to cut in:
+The XEX imports only `xam.xex` and `xboxkrnl.exe`, but it imports the kernel video driver (`VdInitializeRingBuffer`, `VdGetSystemCommandBuffer`, `VdSwap`, `VdSetGraphicsInterruptCallback`, ... see [IMPORTS.md](analysis/IMPORTS.md)). So the Direct3D library is most likely statically linked inside the game code and writes GPU commands to a ring buffer itself (Strong indication, code not traced yet). Two ways to cut in:
 
 1. **Replace the game's graphics library functions** with a Vulkan implementation (smaller, game specific). Needs the library functions identified in the recompiled code.
 2. **Emulate the GPU command stream** (large, general).
@@ -35,5 +35,5 @@ Neither has been investigated. The choice depends on the import and code analysi
 ## Next steps
 
 1. Run `build-nro` in CI; fix compile/link problems. Then test on the console and read `debug.log`.
-2. Resolve the 234 imports and find the graphics library functions in the code (strings, call patterns), to pick option 1 or 2.
+2. Find the code that calls the `Vd*` imports and the graphics library functions around them (strings, call patterns), to pick option 1 or 2.
 3. Define a small render backend interface on top of `MesaBo2Context`, with shader guard and pipeline cache from the start.

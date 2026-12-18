@@ -1,11 +1,12 @@
 # Builds the render harness NRO with devkitA64 and the pinned MesaBO2 SDK. Manual run or push to main.
-# This does NOT build the recompiled game code yet.
+# Jobs: harness (render test NRO), recomp-arm64-check (clang, AArch64 syntax check of the recompiled code),
+# recomp-devkita64 (experimental: compile the recompiled code with devkitA64; failures are expected to be informative).
 name: build-nro
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['switch/**', '.github/workflows/build-nro.yml']
+    paths: ['switch/**', 'recompiled/**', '.github/workflows/build-nro.yml']
 permissions:
   contents: read
 jobs:
@@ -38,3 +39,67 @@ jobs:
           name: gundam3-harness-nro
           path: ${{ runner.temp }}/out/harness/*.nro
           if-no-files-found: warn
+
+  recomp-arm64-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools and AArch64 headers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang g++-aarch64-linux-gnu
+      - name: SIMDe (pinned to the commit used by XenonRecomp ddd128bc)
+        run: |
+          git clone --filter=blob:none https://github.com/simd-everywhere/simde "$RUNNER_TEMP/simde"
+          git -C "$RUNNER_TEMP/simde" checkout a532a12ca9bbdc5e6547eb602e6256b71a5377d4
+      - name: Extract recompiled sources
+        run: mkdir -p "$RUNNER_TEMP/recomp" && tar -C "$RUNNER_TEMP/recomp" -xJf recompiled/ppc_recomp_output.tar.xz
+      - name: Syntax-check every file for AArch64
+        run: |
+          cd "$RUNNER_TEMP/recomp"
+          mkdir -p logs
+          ls ppc_recomp.*.cpp ppc_func_mapping.cpp | xargs -P"$(nproc)" -I{} sh -c \
+            "clang++ --target=aarch64-linux-gnu -std=c++20 -fsyntax-only -I. -I$RUNNER_TEMP/simde {} > logs/{}.log 2>&1 || echo FAIL {}" | tee failed.txt
+          echo "failed files: $(wc -l < failed.txt)"
+          [ ! -s failed.txt ]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arm64-check-logs
+          path: ${{ runner.temp }}/recomp/logs
+          if-no-files-found: ignore
+
+  recomp-devkita64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    continue-on-error: true   # experimental: generated code targets clang; devkitA64 uses gcc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ifrittrifi/MesaBO2-Switch
+          path: third_party/mesabo2-switch
+      - name: Fetch SDK and SIMDe
+        run: |
+          set -eu
+          out=$(sh third_party/mesabo2-switch/tools/fetch-sdk.sh "$RUNNER_TEMP/sdk")
+          echo "$out" | tail -n1 >> "$GITHUB_ENV"
+          git clone --filter=blob:none https://github.com/simd-everywhere/simde "$RUNNER_TEMP/simde"
+          git -C "$RUNNER_TEMP/simde" checkout a532a12ca9bbdc5e6547eb602e6256b71a5377d4
+      - name: Build recompiled code with devkitA64
+        run: |
+          docker run --rm -e MESA_SDK=/mesa-sdk -v "$MESA_SDK:/mesa-sdk:ro" -v "$RUNNER_TEMP/simde:/simde:ro" \
+            -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/out:/out" devkitpro/devkita64:latest sh -euc '
+              dkp-pacman -S --needed --noconfirm switch-cmake switch-zlib switch-libexpat >/dev/null
+              export DEVKITPRO=/opt/devkitpro
+              cmake -S /src/switch -B /out/recomp -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake \
+                -DMESA_SDK=/mesa-sdk -DMESABO2_DIR=/src/third_party/mesabo2-switch \
+                -DGUNDAM3_BUILD_RECOMP=ON -DGUNDAM3_SIMDE_DIR=/simde
+              cmake --build /out/recomp --target gundam3_recomp -j"$(nproc)" 2>&1 | tee /out/recomp-build.log'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recomp-devkita64-log
+          path: ${{ runner.temp }}/out/recomp-build.log
+          if-no-files-found: ignore
