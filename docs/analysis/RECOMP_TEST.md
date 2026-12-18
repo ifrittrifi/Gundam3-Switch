@@ -42,5 +42,5 @@ Final result: **23,735 function bodies, 97 generated files (about 93 MB of C++),
 ## Next steps
 
 1. (Done) Imports mapped: [IMPORTS.md](IMPORTS.md).
-2. Build the generated code for AArch64 in CI (`build-nro` jobs `recomp-arm64-check`, `recomp-aarch64-lib`); not run yet. The recompiled code builds into `gundam3_recomp` via `switch/CMakeLists.txt` (`-DGUNDAM3_BUILD_RECOMP=ON`); only the CMake configure step and one object file were checked, on x86.
+2. (Done in CI) AArch64: `recomp-arm64-check` compiles every file with clang (0 failures); `recomp-aarch64-lib` builds `libgundam3_recomp.a` (31.7 MB) with clang against the devkitA64 sysroot via `scripts/build_recomp_aarch64.sh`. devkitA64's gcc cannot compile the code (`__builtin_assume` missing), and the first clang attempt failed until gcc's own `arm_acle.h` header dir was excluded. Compiled only; never linked or run.
 3. Write the minimal runtime (guest memory, threads, file I/O) and a boot test harness.

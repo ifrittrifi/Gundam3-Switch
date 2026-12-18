@@ -15,18 +15,18 @@ Status labels: **Selesai**, **Berlangsung**, **Belum dikerjakan**, **Ditunda**.
 | Belum dikerjakan | Build repeatable archive indexer/extractor | Preserve original files; produce manifests and hashes. |
 | Belum dikerjakan | Validate model, texture, animation, and audio extraction | Require format-specific evidence and test viewers/converters. |
 | Belum dikerjakan | Implement/adapt runtime services | Memory, threading, file I/O, graphics, audio, input, and system APIs. |
-| Berlangsung | Evaluate ARM64/Switch code-generation path | CI jobs `recomp-arm64-check` (clang, AArch64) and `recomp-aarch64-lib` added; not run yet. |
-| Berlangsung | Build and test a minimal NRO | Harness in `switch/` uses MesaBO2-Switch (Vulkan). Source-checked only; CI build and console test pending. See [RENDERER.md](RENDERER.md). |
+| Selesai | Evaluate ARM64/Switch code-generation path | CI (run 50409931663): all generated files compile for AArch64 with clang; `libgundam3_recomp.a` (31.7 MB) built against the devkitA64 sysroot. gcc/devkitA64 cannot compile it (`__builtin_assume`). Never linked or run. |
+| Berlangsung | Build and test a minimal NRO | Harness NRO builds in CI (MesaBO2-Switch, Vulkan). Console test pending. See [RENDERER.md](RENDERER.md). |
 | Belum dikerjakan | Integrate game code and original resources | Incremental subsystem integration and regression testing. |
 
 ## Progress note (2026-12-19)
 
 - XenonRecomp translates the whole XEX with 0 tool errors and 0 unrecognized instructions; output is in `recompiled/`. Details and limits: [RECOMP_TEST.md](analysis/RECOMP_TEST.md).
-- **Not yet done:** ARM64 compile, runtime, any execution. "Evaluate ARM64/Switch code-generation path" is the next step.
+- CI now builds the harness NRO and compiles the recompiled code for AArch64. **Not yet done:** runtime, linking the game code into an NRO, any execution, any console test.
 
 ## Immediate priorities
 
-1. Run the `build-nro` workflow (harness NRO, AArch64 syntax check, devkitA64 build of the recompiled code); fix what fails. Test the harness on the console.
+1. Test the harness NRO (artifact `gundam3-harness-nro`) on the console and send `sdmc:/switch/Gundam3/debug.log`.
 2. Minimal runtime following [IMPORTS.md](analysis/IMPORTS.md): memory, threads/sync (critical sections are 71% of import calls), CRT, then file system.
 3. Trace which game code calls the `Vd*` imports to choose the renderer cut-in point ([RENDERER.md](RENDERER.md)).
 4. Continue LINKDATA format work only where it supports extraction and runtime integration.
