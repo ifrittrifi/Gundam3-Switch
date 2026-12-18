@@ -1,0 +1,40 @@
+# Builds the render harness NRO with devkitA64 and the pinned MesaBO2 SDK. Manual run or push to main.
+# This does NOT build the recompiled game code yet.
+name: build-nro
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['switch/**', '.github/workflows/build-nro.yml']
+permissions:
+  contents: read
+jobs:
+  harness:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ifrittrifi/MesaBO2-Switch
+          path: third_party/mesabo2-switch
+      - name: Fetch SDK (SHA-256 pinned by MesaBO2-Switch)
+        run: |
+          set -eu
+          out=$(sh third_party/mesabo2-switch/tools/fetch-sdk.sh "$RUNNER_TEMP/sdk")
+          echo "$out"
+          echo "$out" | tail -n1 >> "$GITHUB_ENV"
+      - name: Build harness (devkitA64)
+        run: |
+          docker run --rm -e MESA_SDK=/mesa-sdk -v "$MESA_SDK:/mesa-sdk:ro" -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/out:/out" \
+            devkitpro/devkita64:latest sh -euc '
+              dkp-pacman -S --needed --noconfirm switch-cmake switch-zlib switch-libexpat >/dev/null
+              export DEVKITPRO=/opt/devkitpro
+              cmake -S /src/switch -B /out/harness -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake \
+                -DMESA_SDK=/mesa-sdk -DMESABO2_DIR=/src/third_party/mesabo2-switch
+              cmake --build /out/harness -j"$(nproc)"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gundam3-harness-nro
+          path: ${{ runner.temp }}/out/harness/*.nro
+          if-no-files-found: warn

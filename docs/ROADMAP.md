@@ -16,7 +16,7 @@ Status labels: **Selesai**, **Berlangsung**, **Belum dikerjakan**, **Ditunda**.
 | Belum dikerjakan | Validate model, texture, animation, and audio extraction | Require format-specific evidence and test viewers/converters. |
 | Belum dikerjakan | Implement/adapt runtime services | Memory, threading, file I/O, graphics, audio, input, and system APIs. |
 | Belum dikerjakan | Evaluate ARM64/Switch code-generation path | Do not assume XenonRecomp output is directly suitable for Switch. |
-| Belum dikerjakan | Build and test a minimal NRO | First milestone is a bootable test harness, not the complete game. |
+| Berlangsung | Build and test a minimal NRO | Harness in `switch/` uses MesaBO2-Switch (Vulkan). Source-checked only; CI build and console test pending. See [RENDERER.md](RENDERER.md). |
 | Belum dikerjakan | Integrate game code and original resources | Incremental subsystem integration and regression testing. |
 
 ## Progress note (2026-12-19)
@@ -26,7 +26,8 @@ Status labels: **Selesai**, **Berlangsung**, **Belum dikerjakan**, **Ditunda**.
 
 ## Immediate priorities
 
-1. Resolve the 234 imports to names and group by subsystem (design the runtime from this).
-2. Compile the generated C++ for AArch64 with devkitA64 in CI; record failures.
-3. Minimal runtime: guest memory, threads, file I/O, then a boot test harness.
-4. Continue LINKDATA format work only where it supports extraction and runtime integration.
+1. Run the `build-nro` workflow (render harness with MesaBO2-Switch) and test on the console.
+2. Resolve the 234 imports to names and group by subsystem (design the runtime from this).
+3. Compile the generated C++ for AArch64 with devkitA64 in CI; record failures.
+4. Minimal runtime: guest memory, threads, file I/O, then a boot test harness.
+5. Continue LINKDATA format work only where it supports extraction and runtime integration.
