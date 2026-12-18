@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['switch/**', 'recompiled/**', '.github/workflows/build-nro.yml']
+    paths: ['switch/**', 'recompiled/**', 'scripts/build_recomp_aarch64.sh', '.github/workflows/build-nro.yml']
 permissions:
   contents: read
 jobs:
