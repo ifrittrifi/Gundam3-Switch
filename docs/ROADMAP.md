@@ -26,7 +26,7 @@ Status labels: **Selesai**, **Berlangsung**, **Belum dikerjakan**, **Ditunda**.
 
 ## Immediate priorities
 
-1. Test the harness NRO (artifact `gundam3-harness-nro`) on the console and send `sdmc:/switch/Gundam3/debug.log`.
+1. Test the harness NRO (artifact `gundam3-harness-nro`) on the console and send `sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log`.
 2. Minimal runtime following [IMPORTS.md](analysis/IMPORTS.md): memory, threads/sync (critical sections are 71% of import calls), CRT, then file system.
 3. Trace which game code calls the `Vd*` imports to choose the renderer cut-in point ([RENDERER.md](RENDERER.md)).
 4. Continue LINKDATA format work only where it supports extraction and runtime integration.

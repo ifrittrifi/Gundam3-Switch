@@ -1,6 +1,6 @@
 // Gundam3-Switch render harness: proves the Vulkan path (MesaBO2 static NVK) boots on the console.
 // It is NOT the game. No recompiled code is linked yet. Not yet tested on hardware.
-// Exit with the + button. Log: sdmc:/switch/Gundam3/debug.log
+// Exit with the + button. Folder: sdmc:/switch/Gundam3-Switch  Log: sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log
 #include <switch.h>
 #include <sys/stat.h>
 #include <cmath>
@@ -8,7 +8,9 @@
 #include <cstdio>
 #include <mesabo2/mesabo2.h>
 
-static const char* kDir = "sdmc:/switch/Gundam3";
+static const char* kDir = "sdmc:/switch/Gundam3-Switch";
+static const char* kLogPath = "sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log";
+static const char* kCachePath = "sdmc:/switch/Gundam3-Switch/pipeline.cache";
 static FILE* gLog = nullptr;
 
 static void logf(const char* fmt, ...) {
@@ -24,7 +26,7 @@ static void logf(const char* fmt, ...) {
 int main() {
     mkdir("sdmc:/switch", 0777);
     mkdir(kDir, 0777);
-    gLog = fopen("sdmc:/switch/Gundam3/debug.log", "w");
+    gLog = fopen(kLogPath, "w");
     logf("Gundam3-Switch render harness 0.1");
 
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
@@ -47,7 +49,7 @@ int main() {
     }
     logf("GPU: %s, %ux%u, %u images", ctx.gpu_name, ctx.extent.width, ctx.extent.height, ctx.image_count);
 
-    VkPipelineCache cache = mesabo2_pipeline_cache_load(&ctx, "sdmc:/switch/Gundam3/pipeline.cache");
+    VkPipelineCache cache = mesabo2_pipeline_cache_load(&ctx, kCachePath);
 
     float t = 0.f;
     unsigned frames = 0;
@@ -67,7 +69,7 @@ int main() {
     }
 
     logf("exiting after %u frames", frames);
-    mesabo2_pipeline_cache_save(&ctx, cache, "sdmc:/switch/Gundam3/pipeline.cache");
+    mesabo2_pipeline_cache_save(&ctx, cache, kCachePath);
     mesabo2_shutdown(&ctx);
     if (gLog) fclose(gLog);
     return 0;
