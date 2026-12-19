@@ -32,6 +32,7 @@ static const char* kCachePath = "sdmc:/switch/Gundam3-Switch/shaders/pipeline.ca
 static FILE* gLog = nullptr;
 
 // Crash handler: libnx calls this on a data abort etc.; it writes what faulted to the log (guest address if inside the guest window).
+int main();
 extern "C" void __libnx_exception_handler(ThreadExceptionDump* ex) {
     uint64_t far = ex->far.x;
     fprintf(stderr, "\n[CRASH] error_desc=%u pc=%llX far=%llX", ex->error_desc, (unsigned long long)ex->pc.x, (unsigned long long)far);
