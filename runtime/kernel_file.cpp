@@ -3,6 +3,8 @@
 #include "guest.h"
 #include <dirent.h>
 #include <sys/stat.h>
+#include <atomic>
+#include <cerrno>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -24,6 +26,8 @@ static const uint32_t ST_OK = 0, ST_NOT_FOUND = 0xC0000034u, ST_PATH_NF = 0xC000
 
 struct FileObj { FILE* f; std::string path; uint64_t pos = 0; bool isDir = false; std::string dirPath; size_t dirIdx = 0; };
 static std::mutex gFM;
+// I/O trace: on by default for the first 400 lines (so a console log shows the opening sequence), or unlimited with GUNDAM3_TRACE_IO=1.
+static bool io_trace() { static const bool all = getenv("GUNDAM3_TRACE_IO") != nullptr; static std::atomic<int> n{0}; return all || n++ < 400; }
 static std::unordered_map<uint32_t, FileObj*> gFiles;
 static uint32_t gNextFile = 0x8000;
 static std::string gGameDir = "game", gSaveDir = "save";
@@ -69,9 +73,9 @@ static void set_iosb(uint32_t iosb, uint32_t status, uint32_t info) { if (iosb) 
 
 static uint32_t open_common(PPCContext& ctx, uint32_t pHandle, uint32_t pObjAttr, uint32_t iosb, bool create, uint32_t disposition) {
     std::string name = read_name(pObjAttr), path = map_path(name);
-    static int logged = 0; if (logged++ < 60) fprintf(stderr, "[file] open '%s' -> '%s'\n", name.c_str(), path.c_str());
+    if (io_trace()) fprintf(stderr, "[file] open '%s' -> '%s'\n", name.c_str(), path.c_str());
     struct stat st; bool exists = !path.empty() && stat(path.c_str(), &st) == 0;
-    if (!exists && !create) { set_iosb(iosb, ST_NOT_FOUND, 0); return ST_NOT_FOUND; }
+    if (!exists && !create) { if (io_trace()) fprintf(stderr, "[file]   not found\n"); set_iosb(iosb, ST_NOT_FOUND, 0); return ST_NOT_FOUND; }
     if (!exists && path.empty()) { set_iosb(iosb, ST_PATH_NF, 0); return ST_PATH_NF; }
     auto* fo = new FileObj(); fo->path = path;
     if (exists && S_ISDIR(st.st_mode)) { fo->isDir = true; fo->f = nullptr; fo->dirPath = path; }
@@ -79,9 +83,10 @@ static uint32_t open_common(PPCContext& ctx, uint32_t pHandle, uint32_t pObjAttr
         // dispositions: 0 supersede, 1 open, 2 create, 3 open_if, 4 overwrite, 5 overwrite_if
         const char* mode = exists ? ((disposition == 0 || disposition == 4 || disposition == 5) ? "w+b" : "r+b") : "w+b";
         fo->f = fopen(path.c_str(), mode); if (!fo->f && exists) fo->f = fopen(path.c_str(), "rb");
-        if (!fo->f) { delete fo; set_iosb(iosb, ST_NOT_FOUND, 0); return ST_NOT_FOUND; }
+        if (!fo->f) { if (io_trace()) fprintf(stderr, "[file]   fopen failed errno=%d\n", errno); delete fo; set_iosb(iosb, ST_NOT_FOUND, 0); return ST_NOT_FOUND; }
     }
     std::lock_guard<std::mutex> g(gFM); uint32_t h = gNextFile; gNextFile += 4; gFiles[h] = fo;
+    if (io_trace()) fprintf(stderr, "[file]   ok handle=%08X size=%lld\n", h, (long long)st.st_size);
     wr32(pHandle, h); set_iosb(iosb, ST_OK, exists ? 1 : 2); return ST_OK;
 }
 // NtCreateFile(PHANDLE, access, POBJECT_ATTRIBUTES, IO_STATUS_BLOCK*, alloc*, attrs, share, disposition, options)
@@ -89,7 +94,7 @@ PPC_FUNC(__imp__NtCreateFile) { RET(open_common(ctx, R3, R5, R6, true, ctx.r10.u
 // NtOpenFile(PHANDLE, access, POBJECT_ATTRIBUTES, IO_STATUS_BLOCK*, share, options)
 PPC_FUNC(__imp__NtOpenFile) { RET(open_common(ctx, R3, R5, R6, false, 1)); }
 bool file_close(uint32_t h) {
-    if (getenv("GUNDAM3_TRACE_IO")) fprintf(stderr, "[io] close %08X\n", h);
+    if (io_trace()) fprintf(stderr, "[io] close %08X\n", h);
     std::lock_guard<std::mutex> g(gFM); auto it = gFiles.find(h); if (it == gFiles.end()) return false;
     if (it->second->f) fclose(it->second->f); delete it->second; gFiles.erase(it); return true;
 }
@@ -100,7 +105,7 @@ PPC_FUNC(__imp__NtReadFile) {
     uint64_t off = fo->pos; if (ctx.r10.u32) { off = __builtin_bswap64(*(uint64_t*)(gBase + ctx.r10.u32)); if ((int64_t)off < 0) off = fo->pos; }
     fseeko(fo->f, (off_t)off, SEEK_SET);
     size_t n = fread(gBase + R8, 1, R9, fo->f); fo->pos = off + n;
-    if (getenv("GUNDAM3_TRACE_IO")) fprintf(stderr, "[io] read %s off=%llu len=%u -> %zu\n", fo->path.c_str() + fo->path.rfind('/') + 1, (unsigned long long)off, R9, n);
+    if (io_trace()) fprintf(stderr, "[io] read %s off=%llu len=%u -> %zu\n", fo->path.c_str() + fo->path.rfind('/') + 1, (unsigned long long)off, R9, n);
     uint32_t st = (n == 0 && R9) ? ST_EOF : ST_OK; set_iosb(R7, st, (uint32_t)n);
     if (R4) signal_event_handle(R4);
     if (R5) { static int w = 0; if (w++ < 3) fprintf(stderr, "[io] NOTE: read with APC routine %08X (not delivered)\n", R5); }
@@ -115,7 +120,7 @@ PPC_FUNC(__imp__NtWriteFile) {   // (handle, event, apc, apcctx, iosb, buffer, l
 PPC_FUNC(__imp__NtFlushBuffersFile) { FileObj* fo = get(R3); if (fo && fo->f) fflush(fo->f); set_iosb(R4, ST_OK, 0); RET(0); }
 // NtQueryInformationFile(handle, iosb, buffer, length, class)
 PPC_FUNC(__imp__NtQueryInformationFile) {
-    if (getenv("GUNDAM3_TRACE_IO")) fprintf(stderr, "[io] NtQueryInformationFile h=%08X class=%u len=%u\n", R3, R7, R6);
+    if (io_trace()) fprintf(stderr, "[io] NtQueryInformationFile h=%08X class=%u len=%u\n", R3, R7, R6);
     FileObj* fo = get(R3); if (!fo) { RET(ST_INVALID_HANDLE); return; }
     struct stat st; stat(fo->path.c_str(), &st);
     switch (R7) {
@@ -129,7 +134,7 @@ PPC_FUNC(__imp__NtQueryInformationFile) {
     set_iosb(R4, ST_OK, 0); RET(0);
 }
 PPC_FUNC(__imp__NtSetInformationFile) {   // (handle, iosb, buffer, length, class)
-    if (getenv("GUNDAM3_TRACE_IO")) fprintf(stderr, "[io] NtSetInformationFile h=%08X class=%u len=%u val=%llX\n", R3, R7, R6, R6 == 8 ? (unsigned long long)__builtin_bswap64(*(uint64_t*)(gBase + R5)) : 0ull);
+    if (io_trace()) fprintf(stderr, "[io] NtSetInformationFile h=%08X class=%u len=%u val=%llX\n", R3, R7, R6, R6 == 8 ? (unsigned long long)__builtin_bswap64(*(uint64_t*)(gBase + R5)) : 0ull);
     FileObj* fo = get(R3); if (!fo) { RET(ST_INVALID_HANDLE); return; }
     if (R7 == 14) fo->pos = __builtin_bswap64(*(uint64_t*)(gBase + R5));
     set_iosb(R4, ST_OK, 0); RET(0);
