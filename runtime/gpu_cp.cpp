@@ -1,6 +1,7 @@
 // Xenos GPU front end (HLE): Vd* kernel imports + PM4 command processor on a host thread.
 // For now it parses the ring buffer, honours the synchronisation packets (fences, waits, interrupts) so the game keeps running,
 // records register writes and counts draws / swaps. Rendering (shader translation -> Vulkan) is not implemented yet.
+#include <new>
 #include "guest.h"
 #include <atomic>
 #include <chrono>
@@ -87,9 +88,10 @@ static std::mutex gIntM;
 static void fire_interrupt(uint32_t source) {
     if (!gCbFn) return;
     std::lock_guard<std::mutex> g(gIntM);
-    static thread_local bool init = false; static thread_local PPCContext ctx; (void)init;
-    static thread_local bool ready = false;
-    if (!ready) { ctx = PPCContext{}; init_thread_ctx(ctx, 0x40000); ready = true; }
+    // The context is heap-allocated: a 64-byte-aligned thread_local object overran the TLS block on the Switch (data abort at the end of the region).
+    static thread_local PPCContext* pctx = nullptr;
+    if (!pctx) { void* m = aligned_alloc(64, (sizeof(PPCContext) + 63) & ~size_t(63)); pctx = new (m) PPCContext{}; init_thread_ctx(*pctx, 0x40000); }
+    PPCContext& ctx = *pctx;
     uint8_t* base = gBase;
     ctx.r3.u64 = source; ctx.r4.u64 = gCbCtx;
     PPC_CALL_INDIRECT_FUNC(gCbFn);

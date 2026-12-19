@@ -2,3 +2,4 @@
 # crash 2: pc = main+0xAD50 (data abort, far at end of a region), x30 = main+0x15D2570
 0xAD50
 0x15D2570
+# 3rd crash (instruction abort pc=0) – see frames in next log
