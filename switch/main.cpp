@@ -37,6 +37,14 @@ extern "C" void __libnx_exception_handler(ThreadExceptionDump* ex) {
     fprintf(stderr, "\n[CRASH] error_desc=%u pc=%llX far=%llX", ex->error_desc, (unsigned long long)ex->pc.x, (unsigned long long)far);
     if (gBase && far >= (uint64_t)gBase && far < (uint64_t)gBase + 0x100000000ull) fprintf(stderr, " (guest address %08X)", (uint32_t)(far - (uint64_t)gBase));
     fprintf(stderr, "\n");
+    auto describe = [](const char* what, uint64_t a) {
+        MemoryInfo mi; u32 pi; if (R_FAILED(svcQueryMemory(&mi, &pi, a))) { fprintf(stderr, "  %s=%llX (query failed)\n", what, (unsigned long long)a); return; }
+        fprintf(stderr, "  %s=%llX region %llX+%llX type=%u perm=%u\n", what, (unsigned long long)a, (unsigned long long)mi.addr, (unsigned long long)mi.size, mi.type, mi.perm);
+    };
+    describe("pc", ex->pc.x); describe("lr", ex->lr.x); describe("sp", ex->sp.x);
+    fprintf(stderr, "  gBase=%p main=%p\n", (void*)gBase, (void*)&main);
+    for (int i = 0; i < 31; i += 1) fprintf(stderr, "  x%d=%llX%s", i, (unsigned long long)ex->cpu_gprs[i].x, (i % 4 == 3) ? "\n" : "");
+    fprintf(stderr, "\n");
     dump_recent_imports();
     fflush(stderr);
 }
