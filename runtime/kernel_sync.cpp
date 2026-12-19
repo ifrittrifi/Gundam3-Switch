@@ -200,6 +200,7 @@ PPC_FUNC(__imp__KeDelayExecutionThread) {   // (mode, alertable, interval*)
 }
 
 // ---- handles / objects ----
+void signal_event_handle(uint32_t h) { std::lock_guard<std::mutex> g(gM); Obj* o = by_handle(h); if (o) { o->signal = 1; sync_hdr(o); gCv.notify_all(); } }
 bool file_close(uint32_t h);
 PPC_FUNC(__imp__NtClose) { if (file_close(R3)) { RET(0); return; } std::lock_guard<std::mutex> g(gM); gHandles.erase(R3); RET(0); }
 PPC_FUNC(__imp__NtDuplicateObject) {   // (handle, *newHandle, options)

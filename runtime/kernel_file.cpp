@@ -64,6 +64,7 @@ static std::string read_name(uint32_t pObjAttr) {   // OBJECT_ATTRIBUTES { root,
     uint16_t len = rd16(pStr); uint32_t buf = rd32(pStr + 4);
     return std::string((const char*)(gBase + buf), len);
 }
+void signal_event_handle(uint32_t h);
 static void set_iosb(uint32_t iosb, uint32_t status, uint32_t info) { if (iosb) { wr32(iosb, status); wr32(iosb + 4, info); } }
 
 static uint32_t open_common(PPCContext& ctx, uint32_t pHandle, uint32_t pObjAttr, uint32_t iosb, bool create, uint32_t disposition) {
@@ -88,6 +89,7 @@ PPC_FUNC(__imp__NtCreateFile) { RET(open_common(ctx, R3, R5, R6, true, ctx.r10.u
 // NtOpenFile(PHANDLE, access, POBJECT_ATTRIBUTES, IO_STATUS_BLOCK*, share, options)
 PPC_FUNC(__imp__NtOpenFile) { RET(open_common(ctx, R3, R5, R6, false, 1)); }
 bool file_close(uint32_t h) {
+    if (getenv("GUNDAM3_TRACE_IO")) fprintf(stderr, "[io] close %08X\n", h);
     std::lock_guard<std::mutex> g(gFM); auto it = gFiles.find(h); if (it == gFiles.end()) return false;
     if (it->second->f) fclose(it->second->f); delete it->second; gFiles.erase(it); return true;
 }
@@ -99,28 +101,35 @@ PPC_FUNC(__imp__NtReadFile) {
     fseeko(fo->f, (off_t)off, SEEK_SET);
     size_t n = fread(gBase + R8, 1, R9, fo->f); fo->pos = off + n;
     if (getenv("GUNDAM3_TRACE_IO")) fprintf(stderr, "[io] read %s off=%llu len=%u -> %zu\n", fo->path.c_str() + fo->path.rfind('/') + 1, (unsigned long long)off, R9, n);
-    uint32_t st = (n == 0 && R9) ? ST_EOF : ST_OK; set_iosb(R7, st, (uint32_t)n); RET(st);
+    uint32_t st = (n == 0 && R9) ? ST_EOF : ST_OK; set_iosb(R7, st, (uint32_t)n);
+    if (R4) signal_event_handle(R4);
+    if (R5) { static int w = 0; if (w++ < 3) fprintf(stderr, "[io] NOTE: read with APC routine %08X (not delivered)\n", R5); }
+    RET(st);
 }
 PPC_FUNC(__imp__NtWriteFile) {   // (handle, event, apc, apcctx, iosb, buffer, length, byteOffset*)
     FileObj* fo = get(R3); if (!fo || !fo->f) { RET(ST_INVALID_HANDLE); return; }
     uint64_t off = fo->pos; if (ctx.r10.u32) { off = __builtin_bswap64(*(uint64_t*)(gBase + ctx.r10.u32)); if ((int64_t)off < 0) off = fo->pos; }
     fseeko(fo->f, (off_t)off, SEEK_SET);
-    size_t n = fwrite(gBase + R8, 1, R9, fo->f); fo->pos = off + n; set_iosb(R7, ST_OK, (uint32_t)n); RET(ST_OK);
+    size_t n = fwrite(gBase + R8, 1, R9, fo->f); fo->pos = off + n; set_iosb(R7, ST_OK, (uint32_t)n); if (R4) signal_event_handle(R4); RET(ST_OK);
 }
 PPC_FUNC(__imp__NtFlushBuffersFile) { FileObj* fo = get(R3); if (fo && fo->f) fflush(fo->f); set_iosb(R4, ST_OK, 0); RET(0); }
 // NtQueryInformationFile(handle, iosb, buffer, length, class)
 PPC_FUNC(__imp__NtQueryInformationFile) {
+    if (getenv("GUNDAM3_TRACE_IO")) fprintf(stderr, "[io] NtQueryInformationFile h=%08X class=%u len=%u\n", R3, R7, R6);
     FileObj* fo = get(R3); if (!fo) { RET(ST_INVALID_HANDLE); return; }
     struct stat st; stat(fo->path.c_str(), &st);
     switch (R7) {
     case 5: memset(gBase + R5, 0, 0x18); wr64(R5, (uint64_t)st.st_size); wr64(R5 + 8, (uint64_t)st.st_size); wr32(R5 + 0x14, S_ISDIR(st.st_mode) ? 1 : 0); wr32(R5 + 0x10, 1); break;   // FileStandardInformation
     case 14: wr64(R5, fo->pos); break;                                                                                  // FilePositionInformation
-    case 34: wr64(R5, (uint64_t)st.st_size); break;                                                                      // FileEndOfFileInformation
+    case 20: wr64(R5, (uint64_t)st.st_size); break;                                                                      // FileEndOfFileInformation
+    case 34:                                                                                                             // FileNetworkOpenInformation: 4 times, alloc, eof, attributes
+        memset(gBase + R5, 0, 0x38); wr64(R5 + 0x20, (uint64_t)st.st_size); wr64(R5 + 0x28, (uint64_t)st.st_size); wr32(R5 + 0x30, S_ISDIR(st.st_mode) ? 0x10 : 0x80); break;
     default: memset(gBase + R5, 0, std::min<uint32_t>(R6, 0x40)); break;
     }
     set_iosb(R4, ST_OK, 0); RET(0);
 }
 PPC_FUNC(__imp__NtSetInformationFile) {   // (handle, iosb, buffer, length, class)
+    if (getenv("GUNDAM3_TRACE_IO")) fprintf(stderr, "[io] NtSetInformationFile h=%08X class=%u len=%u val=%llX\n", R3, R7, R6, R6 == 8 ? (unsigned long long)__builtin_bswap64(*(uint64_t*)(gBase + R5)) : 0ull);
     FileObj* fo = get(R3); if (!fo) { RET(ST_INVALID_HANDLE); return; }
     if (R7 == 14) fo->pos = __builtin_bswap64(*(uint64_t*)(gBase + R5));
     set_iosb(R4, ST_OK, 0); RET(0);
