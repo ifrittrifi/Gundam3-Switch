@@ -81,7 +81,9 @@ static uint32_t open_common(PPCContext& ctx, uint32_t pHandle, uint32_t pObjAttr
     if (exists && S_ISDIR(st.st_mode)) { fo->isDir = true; fo->f = nullptr; fo->dirPath = path; }
     else {
         // dispositions: 0 supersede, 1 open, 2 create, 3 open_if, 4 overwrite, 5 overwrite_if
-        const char* mode = exists ? ((disposition == 0 || disposition == 4 || disposition == 5) ? "w+b" : "r+b") : "w+b";
+        // Game files are read-only (and the Switch FS refuses a second handle on a file already open for writing: EIO); only the save area is writable.
+        const bool inSave = path.compare(0, gSaveDir.size(), gSaveDir) == 0;
+        const char* mode = exists ? ((disposition == 0 || disposition == 4 || disposition == 5) ? "w+b" : (inSave ? "r+b" : "rb")) : "w+b";
         fo->f = fopen(path.c_str(), mode); if (!fo->f && exists) fo->f = fopen(path.c_str(), "rb");
         if (!fo->f) { if (io_trace()) fprintf(stderr, "[file]   fopen failed errno=%d\n", errno); delete fo; set_iosb(iosb, ST_NOT_FOUND, 0); return ST_NOT_FOUND; }
     }
