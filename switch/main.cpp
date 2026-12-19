@@ -10,11 +10,12 @@
 
 static const char* kDir = "sdmc:/switch/Gundam3-Switch";
 static const char* kLogPath = "sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log";
-static const char* kCachePath = "sdmc:/switch/Gundam3-Switch/pipeline.cache";
 // Game files (default.xex, Data/, ...) live in the "game" folder next to the NRO.
 static const char* kGameDir = "sdmc:/switch/Gundam3-Switch/game";
 // Shaders live in the "shaders" folder next to the NRO.
 static const char* kShaderDir = "sdmc:/switch/Gundam3-Switch/shaders";
+// The Vulkan pipeline cache (driver-compiled shader code, created at run time) is kept in the shaders folder.
+static const char* kCachePath = "sdmc:/switch/Gundam3-Switch/shaders/pipeline.cache";
 static FILE* gLog = nullptr;
 
 static bool exists(const char* path) {

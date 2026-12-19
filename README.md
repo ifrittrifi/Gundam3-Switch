@@ -10,9 +10,8 @@ Reverse-engineering and porting research for **Dynasty Warriors: Gundam 3 (Xbox 
 sdmc:/switch/Gundam3-Switch/
     Gundam3-Switch.nro        (build artifact)
     Gundam3-Switch.log        (written by the app)
-    pipeline.cache            (Vulkan pipeline cache)
     game/                     (your own game files: default.xex, Data/, ...)
-    shaders/                  (shaders)
+    shaders/                  (shaders; pipeline.cache = driver-compiled shader cache, created at run time)
 ```
 
 The game files are never stored in this repository. What goes in `shaders/` (precompiled SPIR-V or other format) is not decided yet.
