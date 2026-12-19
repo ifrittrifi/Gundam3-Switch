@@ -51,6 +51,7 @@ extern "C" void __libnx_exception_handler(ThreadExceptionDump* ex) {
     }
     n += snprintf(b + n, sizeof b - n, "\n  x0=%llX x1=%llX x2=%llX x3=%llX x19=%llX x20=%llX\n", (unsigned long long)ex->cpu_gprs[0].x, (unsigned long long)ex->cpu_gprs[1].x, (unsigned long long)ex->cpu_gprs[2].x, (unsigned long long)ex->cpu_gprs[3].x, (unsigned long long)ex->cpu_gprs[19].x, (unsigned long long)ex->cpu_gprs[20].x);
     fputs(b, stderr);
+    g3_ring_dump();
     dump_recent_imports();
     fflush(stderr);
     busy.clear(std::memory_order_release);

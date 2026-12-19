@@ -13,7 +13,9 @@ s = s.replace(old, "#define PPC_CALL_INDIRECT_FUNC(x) g3_call_indirect(ctx, base
 s += '''
 // --- gundam3-switch patch ---
 extern "C" void g3_bad_target(PPCContext& ctx, uint32_t target);
+extern "C" void g3_ring_push(uint32_t target, uint32_t lr);
 static inline void g3_call_indirect(PPCContext& ctx, uint8_t* base, uint32_t t) {
+    g3_ring_push(t, (uint32_t)ctx.lr);
     PPCFunc* f = nullptr;
     if (t >= PPC_CODE_BASE && t < 0x82690000u && !(t & 3)) f = PPC_LOOKUP_FUNC(base, t);
     if (f) f(ctx, base); else g3_bad_target(ctx, t);

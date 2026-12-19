@@ -64,7 +64,7 @@ PPC_FUNC(__imp__VdGetCurrentDisplayInformation) {   // approximate: front buffer
     memset(gBase + R3, 0, 0x58); wr32(R3 + 0x10, 1280); wr32(R3 + 0x14, 720); wr32(R3 + 0x28, 60); RET(0);
 }
 PPC_FUNC(__imp__VdGetSystemCommandBuffer) { static uint32_t cb = 0; if (!cb) cb = guest_alloc_physical(0x10000, 0x1000); wr32(R3, cb); wr32(R4, 0xBEEF0001); RET(0); }
-PPC_FUNC(__imp__VdSetGraphicsInterruptCallback) { IMPORT_ENTER(VdSetGraphicsInterruptCallback); gCbFn = R3; gCbCtx = R4; start_cp(); }
+PPC_FUNC(__imp__VdSetGraphicsInterruptCallback) { IMPORT_ENTER(VdSetGraphicsInterruptCallback); gCbFn = R3; gCbCtx = R4; fprintf(stderr, "[gpu] interrupt callback %08X ctx %08X\n", gCbFn, gCbCtx); start_cp(); }
 PPC_FUNC(__imp__VdInitializeRingBuffer) {
     IMPORT_ENTER(VdInitializeRingBuffer);
     gRingBase = phys(R3); gRingSize = 1u << (R4 + 3);
@@ -86,7 +86,8 @@ PPC_FUNC(__imp__VdSwap) {
 // ---- interrupt delivery: guest callback(source, context) on its own guest thread context ----
 static std::mutex gIntM;
 static void fire_interrupt(uint32_t source) {
-    if (!gCbFn) return;
+    if (!gCbFn || getenv("GUNDAM3_NOVSYNC")) return;
+    { static int shown = 0; if (shown < 3) { ++shown; fprintf(stderr, "[gpu] firing interrupt %d: cb %08X ctx %08X\n", shown, gCbFn, gCbCtx); } }
     std::lock_guard<std::mutex> g(gIntM);
     // The context is heap-allocated: a 64-byte-aligned thread_local object overran the TLS block on the Switch (data abort at the end of the region).
     static thread_local PPCContext* pctx = nullptr;
