@@ -25,7 +25,8 @@
 static const uint32_t ST_OK = 0, ST_NOT_FOUND = 0xC0000034u, ST_PATH_NF = 0xC000003Au, ST_EOF = 0xC0000011u, ST_INVALID_HANDLE = 0xC0000008u, ST_UNSUCCESSFUL = 0xC0000001u;
 
 struct FileObj { FILE* f; std::string path; uint64_t pos = 0; bool isDir = false; std::string dirPath; size_t dirIdx = 0; };
-static std::mutex gFM;
+static std::mutex gFM, gIO;   // gIO serialises seek+read on FILE* handles shared between guest handles
+static std::unordered_map<FILE*, int> gRefs;
 // I/O trace: on by default for the first 400 lines (so a console log shows the opening sequence), or unlimited with GUNDAM3_TRACE_IO=1.
 static bool io_trace() { static const bool all = getenv("GUNDAM3_TRACE_IO") != nullptr; static std::atomic<int> n{0}; return all || n++ < 400; }
 static std::unordered_map<uint32_t, FileObj*> gFiles;
@@ -84,7 +85,11 @@ static uint32_t open_common(PPCContext& ctx, uint32_t pHandle, uint32_t pObjAttr
         // Game files are read-only (and the Switch FS refuses a second handle on a file already open for writing: EIO); only the save area is writable.
         const bool inSave = path.compare(0, gSaveDir.size(), gSaveDir) == 0;
         const char* mode = exists ? ((disposition == 0 || disposition == 4 || disposition == 5) ? "w+b" : (inSave ? "r+b" : "rb")) : "w+b";
-        fo->f = fopen(path.c_str(), mode); if (!fo->f && exists) fo->f = fopen(path.c_str(), "rb");
+        {   // The Switch FS refuses a second handle on the same file (EIO): share one FILE* between guest handles of the same path.
+            std::lock_guard<std::mutex> g(gFM);
+            for (auto& kv : gFiles) if (kv.second->f && kv.second->path == path) { fo->f = kv.second->f; gRefs[fo->f]++; break; }
+        }
+        if (!fo->f) { fo->f = fopen(path.c_str(), mode); if (!fo->f && exists) fo->f = fopen(path.c_str(), "rb"); if (fo->f) { std::lock_guard<std::mutex> g(gFM); gRefs[fo->f] = 1; } }
         if (!fo->f) { if (io_trace()) fprintf(stderr, "[file]   fopen failed errno=%d\n", errno); delete fo; set_iosb(iosb, ST_NOT_FOUND, 0); return ST_NOT_FOUND; }
     }
     std::lock_guard<std::mutex> g(gFM); uint32_t h = gNextFile; gNextFile += 4; gFiles[h] = fo;
@@ -98,13 +103,14 @@ PPC_FUNC(__imp__NtOpenFile) { RET(open_common(ctx, R3, R5, R6, false, 1)); }
 bool file_close(uint32_t h) {
     if (io_trace()) fprintf(stderr, "[io] close %08X\n", h);
     std::lock_guard<std::mutex> g(gFM); auto it = gFiles.find(h); if (it == gFiles.end()) return false;
-    if (it->second->f) fclose(it->second->f); delete it->second; gFiles.erase(it); return true;
+    if (it->second->f && --gRefs[it->second->f] <= 0) { gRefs.erase(it->second->f); fclose(it->second->f); } delete it->second; gFiles.erase(it); return true;
 }
 static FileObj* get(uint32_t h) { std::lock_guard<std::mutex> g(gFM); auto it = gFiles.find(h); return it == gFiles.end() ? nullptr : it->second; }
 // NtReadFile(handle, event, apcRoutine, apcContext, iosb, buffer, length, byteOffset*)
 PPC_FUNC(__imp__NtReadFile) {
     FileObj* fo = get(R3); if (!fo || !fo->f) { RET(ST_INVALID_HANDLE); return; }
     uint64_t off = fo->pos; if (ctx.r10.u32) { off = __builtin_bswap64(*(uint64_t*)(gBase + ctx.r10.u32)); if ((int64_t)off < 0) off = fo->pos; }
+    std::lock_guard<std::mutex> io(gIO);
     fseeko(fo->f, (off_t)off, SEEK_SET);
     size_t n = fread(gBase + R8, 1, R9, fo->f); fo->pos = off + n;
     if (io_trace()) fprintf(stderr, "[io] read %s off=%llu len=%u -> %zu\n", fo->path.c_str() + fo->path.rfind('/') + 1, (unsigned long long)off, R9, n);
@@ -116,6 +122,7 @@ PPC_FUNC(__imp__NtReadFile) {
 PPC_FUNC(__imp__NtWriteFile) {   // (handle, event, apc, apcctx, iosb, buffer, length, byteOffset*)
     FileObj* fo = get(R3); if (!fo || !fo->f) { RET(ST_INVALID_HANDLE); return; }
     uint64_t off = fo->pos; if (ctx.r10.u32) { off = __builtin_bswap64(*(uint64_t*)(gBase + ctx.r10.u32)); if ((int64_t)off < 0) off = fo->pos; }
+    std::lock_guard<std::mutex> io(gIO);
     fseeko(fo->f, (off_t)off, SEEK_SET);
     size_t n = fwrite(gBase + R8, 1, R9, fo->f); fo->pos = off + n; set_iosb(R7, ST_OK, (uint32_t)n); if (R4) signal_event_handle(R4); RET(ST_OK);
 }
