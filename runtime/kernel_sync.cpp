@@ -44,6 +44,7 @@ static std::unordered_map<uint32_t, Obj*> gHandles;
 static uint32_t gNextHandle = 0x1000;
 static std::atomic<uint32_t> gNextTid{2};
 static thread_local uint32_t tKThread = 0;
+uint32_t g3_current_guest_tid() { return (tKThread && gBase) ? rd32(tKThread + 0x14C) : 0; }
 
 extern "C" void g3_trace_target() __attribute__((weak));
 extern "C" void dump_func_trace() __attribute__((weak));
@@ -263,7 +264,7 @@ PPC_FUNC(__imp__ExCreateThread) {
     auto* a = new ThreadArgs{o, R6, R7, R8, R4 ? R4 : 0x40000};
     if (a->stackSize < 0x10000) a->stackSize = 0x10000;
     fprintf(stderr, "[thread] create id=%u start=%08X ctx=%08X flags=%X\n", o->tid, R7, R8, R9);
-    if (!g3_spawn(thread_entry, a, 8u << 20)) { fprintf(stderr, "[thread] pthread_create failed\n"); RET(0xC0000017u); return; }
+    if (!g3_spawn(thread_entry, a, 2u << 20)) { fprintf(stderr, "[thread] pthread_create failed\n"); RET(0xC0000017u); return; }
     if (R3) wr32(R3, new_handle(o));
     if (R5) wr32(R5, o->tid);
     RET(0);
