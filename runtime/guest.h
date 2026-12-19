@@ -30,5 +30,7 @@ void import_trace(const char* name, PPCContext& ctx);
 void import_unimplemented(const char* name, PPCContext& ctx);
 void dump_recent_imports();
 void g3_ring_dump();
+void g3_set_thread_name(const char* name);
+const char* g3_thread_name();
 uint32_t g3_current_guest_tid();   // 0 when the calling thread is not a guest thread
 #define IMPORT_ENTER(NAME) import_trace(#NAME, ctx)

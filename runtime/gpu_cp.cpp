@@ -37,7 +37,7 @@ void gpu_stats(uint64_t* draws, uint64_t* swaps, uint64_t* packets) { *draws = g
 
 static void start_cp() {
     if (gCpRunning.exchange(true)) return;
-    g3_spawn([](void*) -> void* { cp_thread(); return nullptr; }, nullptr, 2u << 20);
+    g3_spawn([](void*) -> void* { g3_set_thread_name("gpu-cp"); cp_thread(); return nullptr; }, nullptr, 2u << 20);
     g3_spawn([](void*) -> void* { vsync_thread(); return nullptr; }, nullptr, 2u << 20);
 }
 
@@ -98,6 +98,7 @@ static void fire_interrupt(uint32_t source) {
     PPC_CALL_INDIRECT_FUNC(gCbFn);
 }
 static void vsync_thread() {
+    g3_set_thread_name("vsync");
     for (;;) {
         g3_sleep_us(16667);
         ++gVsyncCount; fire_interrupt(0);

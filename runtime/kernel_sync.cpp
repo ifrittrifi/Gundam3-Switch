@@ -241,6 +241,7 @@ static void* thread_entry(void* arg) {
     init_thread_ctx(ctx, a->stackSize);
     uint8_t* base = gBase;
     tCurObj = a->o;
+    g3_set_thread_name("guest-thread");
     {   // wait while created suspended
         std::unique_lock<std::mutex> lk(gM);
         gCv.wait(lk, [&] { return a->o->suspend == 0; });

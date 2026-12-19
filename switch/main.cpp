@@ -39,7 +39,7 @@ extern "C" void __libnx_exception_handler(ThreadExceptionDump* ex) {
     while (busy.test_and_set(std::memory_order_acquire)) svcSleepThread(1000000);
     const uint64_t far = ex->far.x, base = (uint64_t)&main;
     char b[1536]; int n = 0;
-    n += snprintf(b + n, sizeof b - n, "\n[CRASH] guest-tid=%u thread=%p error_desc=%u pc=%llX far=%llX", g3_current_guest_tid(), (void*)threadGetSelf(), ex->error_desc, (unsigned long long)ex->pc.x, (unsigned long long)far);
+    n += snprintf(b + n, sizeof b - n, "\n[CRASH] name=%s guest-tid=%u thread=%p error_desc=%u pc=%llX far=%llX", g3_thread_name(), g3_current_guest_tid(), (void*)threadGetSelf(), ex->error_desc, (unsigned long long)ex->pc.x, (unsigned long long)far);
     if (gBase && far >= (uint64_t)gBase && far < (uint64_t)gBase + 0x100000000ull) n += snprintf(b + n, sizeof b - n, " (guest address %08X)", (uint32_t)(far - (uint64_t)gBase));
     n += snprintf(b + n, sizeof b - n, "\n  main=%llX  pc=main%+lld  lr=main%+lld  sp=%llX  fp=%llX\n  frames (offset from main):", (unsigned long long)base, (long long)(ex->pc.x - base), (long long)(ex->lr.x - base), (unsigned long long)ex->sp.x, (unsigned long long)ex->fp.x);
     uint64_t fp = ex->fp.x;
@@ -68,7 +68,7 @@ static void* guest_thread(void*) {
 // debug.txt next to the NRO: KEY=VALUE lines become environment variables (GUNDAM3_TRACE=1, GUNDAM3_TRACE_IO=1, ...).
 static void load_debug_settings() {
     FILE* f = fopen("sdmc:/switch/Gundam3-Switch/debug.txt", "r");
-    if (!f) return;
+    if (!f) { fprintf(stderr, "[debug.txt] not found (sdmc:/switch/Gundam3-Switch/debug.txt)\n"); return; }
     char line[256];
     while (fgets(line, sizeof line, f)) {
         char* eq = strchr(line, '='); if (!eq) continue;

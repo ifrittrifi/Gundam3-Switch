@@ -61,6 +61,9 @@ static void g3_bad_call(PPCContext& ctx, uint8_t* base) {
     ctx.r3.u64 = 0;
 }
 
+static thread_local const char* tName = "other";
+void g3_set_thread_name(const char* n) { tName = n; }
+const char* g3_thread_name() { return tName; }
 // Ring of the last indirect calls (target, lr) per thread; printed by the crash handler of the faulting thread.
 static thread_local uint32_t tRing[32][2]; static thread_local unsigned tRingN = 0;
 extern "C" void g3_ring_push(uint32_t target, uint32_t lr) { tRing[tRingN & 31][0] = target; tRing[tRingN & 31][1] = lr; ++tRingN; }

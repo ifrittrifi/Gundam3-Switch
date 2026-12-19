@@ -37,6 +37,7 @@ void dump_recent_imports() {
 
 
 int g3_boot(const char* imagePath) {
+    g3_set_thread_name("boot");
     gTrace = getenv("GUNDAM3_TRACE") != nullptr;
     if (!guest_init(imagePath)) return 1;
     init_import_variables();
