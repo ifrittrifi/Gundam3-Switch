@@ -67,7 +67,12 @@ const char* g3_thread_name() { return tName; }
 // Ring of the last indirect calls (target, lr) per thread; printed by the crash handler of the faulting thread.
 static thread_local uint32_t tRing[32][2]; static thread_local unsigned tRingN = 0;
 extern "C" void g3_ring_push(uint32_t target, uint32_t lr) { tRing[tRingN & 31][0] = target; tRing[tRingN & 31][1] = lr; ++tRingN; }
+static thread_local const char* tFn[64]; static thread_local unsigned tFnN = 0;
+extern "C" void g3_fn_enter(const char* name) { tFn[tFnN++ & 63] = name; }
 void g3_ring_dump() {
+    fprintf(stderr, "  last guest functions entered, newest last:");
+    for (unsigned i = tFnN > 24 ? tFnN - 24 : 0; i < tFnN; ++i) fprintf(stderr, " %s", tFn[i & 63] + 7);
+    fprintf(stderr, "\n");
     fprintf(stderr, "  last indirect calls (target<-lr), newest last:");
     for (unsigned i = tRingN > 16 ? tRingN - 16 : 0; i < tRingN; ++i) fprintf(stderr, " %08X<-%08X", tRing[i & 31][0], tRing[i & 31][1]);
     fprintf(stderr, "\n");

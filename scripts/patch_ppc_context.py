@@ -10,6 +10,10 @@ if "g3_call_indirect" in s:
 old = "#define PPC_CALL_INDIRECT_FUNC(x) (PPC_LOOKUP_FUNC(base, x))(ctx, base)"
 assert old in s, "macro not found"
 s = s.replace(old, "#define PPC_CALL_INDIRECT_FUNC(x) g3_call_indirect(ctx, base, (uint32_t)(x))")
+old2 = "#define PPC_FUNC_PROLOGUE() __builtin_assume(((size_t)base & 0x1F) == 0)"
+assert old2 in s, "prologue macro not found"
+s = s.replace(old2, "#define PPC_FUNC_PROLOGUE() __builtin_assume(((size_t)base & 0x1F) == 0); g3_fn_enter(__func__)")
+s = s.replace("typedef void PPCFunc(", 'extern "C" void g3_fn_enter(const char* name);\ntypedef void PPCFunc(', 1)
 s += '''
 // --- gundam3-switch patch ---
 extern "C" void g3_bad_target(PPCContext& ctx, uint32_t target);
