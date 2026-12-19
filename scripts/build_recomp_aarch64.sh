@@ -11,12 +11,14 @@ export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"
 GCC="$DEVKITPRO/devkitA64/bin/aarch64-none-elf-g++"
 AR="$DEVKITPRO/devkitA64/bin/aarch64-none-elf-ar"
 command -v clang++ >/dev/null || { apt-get update -qq && apt-get install -y -qq clang >/dev/null; }
+command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq python3 >/dev/null; }
 
 INCREMENTAL="${INCREMENTAL:-0}"
 mkdir -p "$OUT/src" "$OUT/obj"
 if [ "$INCREMENTAL" != 1 ]; then rm -rf "$OUT/obj"; fi
 mkdir -p "$OUT/obj"
 tar -C "$OUT/src" -xJf "$ARCHIVE"
+python3 "$(dirname "$(readlink -f "$0")")/patch_ppc_context.py" "$OUT/src"
 
 # Use the system include dirs gcc uses (libstdc++, newlib) so clang sees the same headers. gcc's own compiler
 # header dirs (.../gcc/aarch64-none-elf/<ver>/include, include-fixed: arm_acle.h, arm_neon.h) are skipped: they

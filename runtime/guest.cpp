@@ -61,6 +61,13 @@ static void g3_bad_call(PPCContext& ctx, uint8_t* base) {
     ctx.r3.u64 = 0;
 }
 
+extern "C" void g3_bad_target(PPCContext& ctx, uint32_t target) {
+    static std::atomic<int> n{0};
+    const int k = n++;
+    if (k < 40) fprintf(stderr, "[bad-target #%d] guest tid %u calls %08X from lr=%08X r3=%08X r4=%08X -> returning 0\n", k, g3_current_guest_tid(), target, (uint32_t)ctx.lr, ctx.r3.u32, ctx.r4.u32);
+    ctx.r3.u64 = 0;
+}
+
 bool guest_init(const char* imagePath) {
 #ifdef __SWITCH__
     {

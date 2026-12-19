@@ -32,7 +32,7 @@ jobs:
           git clone --filter=blob:none https://github.com/simd-everywhere/simde-no-tests "$RUNNER_TEMP/simde"
           git -C "$RUNNER_TEMP/simde" checkout a532a12ca9bbdc5e6547eb602e6256b71a5377d4
       - name: Extract recompiled headers
-        run: mkdir -p "$RUNNER_TEMP/recomp_src" && tar -C "$RUNNER_TEMP/recomp_src" -xJf recompiled/ppc_recomp_output.tar.xz
+        run: mkdir -p "$RUNNER_TEMP/recomp_src" && tar -C "$RUNNER_TEMP/recomp_src" -xJf recompiled/ppc_recomp_output.tar.xz && python3 scripts/patch_ppc_context.py "$RUNNER_TEMP/recomp_src"
       - uses: actions/download-artifact@v4
         with:
           name: recomp-aarch64-lib
