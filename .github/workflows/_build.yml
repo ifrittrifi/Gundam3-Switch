@@ -51,8 +51,7 @@ jobs:
       - name: "Symbolize crash addresses (tools/addr_query.txt: offsets relative to main, hex, one per line)"
         if: always()
         run: |
-          cp tools/addr_query.txt "$RUNNER_TEMP/out/addr_query.txt" || true
-          docker run --rm -v "$RUNNER_TEMP/out:/out" devkitpro/devkita64:latest sh -c '
+          docker run --rm -v "$RUNNER_TEMP/out:/out" -v "$GITHUB_WORKSPACE/tools:/tools:ro" devkitpro/devkita64:latest sh -c '
             P=/opt/devkitpro/devkitA64/bin/aarch64-none-elf
             E=$(ls /out/harness/*.elf | head -1)
             M=$($P-nm "$E" | awk "\$3==\"main\"{print \$1}")
@@ -60,7 +59,7 @@ jobs:
             while read -r off; do case "$off" in ""|"#"*) continue;; esac
               a=$(printf "0x%x" $((0x$M + off)))
               echo "== main+$off = $a"; $P-addr2line -f -C -e "$E" "$a"
-            done < /out/addr_query.txt' || true
+            done < /tools/addr_query.txt' || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
