@@ -48,6 +48,19 @@ jobs:
                 -DMESA_SDK=/mesa-sdk -DMESABO2_DIR=/src/third_party/mesabo2-switch \
                 -DGUNDAM3_RECOMP_LIB=/libart/recomp/libgundam3_recomp.a -DGUNDAM3_RECOMP_INC=/recomp_src -DGUNDAM3_SIMDE_DIR=/simde
               cmake --build /out/harness -j"$(nproc)"'
+      - name: "Symbolize crash addresses (tools/addr_query.txt: offsets relative to main, hex, one per line)"
+        if: always()
+        run: |
+          cp tools/addr_query.txt "$RUNNER_TEMP/out/addr_query.txt" || true
+          docker run --rm -v "$RUNNER_TEMP/out:/out" devkitpro/devkita64:latest sh -c '
+            P=/opt/devkitpro/devkitA64/bin/aarch64-none-elf
+            E=$(ls /out/harness/*.elf | head -1)
+            M=$($P-nm "$E" | awk "\$3==\"main\"{print \$1}")
+            echo "main at 0x$M in $E"
+            while read -r off; do case "$off" in ""|"#"*) continue;; esac
+              a=$(printf "0x%x" $((0x$M + off)))
+              echo "== main+$off = $a"; $P-addr2line -f -C -e "$E" "$a"
+            done < /out/addr_query.txt' || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
