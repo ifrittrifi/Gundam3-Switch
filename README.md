@@ -79,3 +79,7 @@ Do not describe a byte pattern as a model, vertex buffer, animation, or shader s
 - [Executable analysis](docs/analysis/EXECUTABLE.md)
 - [LINKDATA analysis](docs/analysis/LINKDATA.md)
 - [Executable asset references](docs/analysis/ASSET_REFERENCES.md)
+
+## Console test
+
+See [docs/CONSOLE_TEST.md](docs/CONSOLE_TEST.md). CI artifact: `gundam3-switch-nro` (workflow `no-cache-build` or `full-build`). Not yet run on hardware.
