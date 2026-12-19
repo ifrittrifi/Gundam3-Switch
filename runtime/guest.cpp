@@ -1,3 +1,4 @@
+#include <atomic>
 #include "guest.h"
 #ifdef __SWITCH__
 #include <switch.h>
@@ -53,6 +54,13 @@ static uint32_t pool_alloc(uint32_t size, uint32_t align) {
 uint32_t guest_alloc(uint32_t size, uint32_t align) { return pool_alloc(size, align); }
 uint32_t guest_alloc_physical(uint32_t size, uint32_t align) { return pool_alloc(size, align < kPage ? kPage : align); }
 
+static void g3_bad_call(PPCContext& ctx, uint8_t* base) {
+    static std::atomic<int> n{0};
+    const int k = n++;
+    if (k < 40) fprintf(stderr, "[bad-call #%d] no function for ctr=%08X lr=%08X r3=%08X r4=%08X r1=%08X -> returning 0\n", k, ctx.ctr.u32, (uint32_t)ctx.lr, ctx.r3.u32, ctx.r4.u32, ctx.r1.u32);
+    ctx.r3.u64 = 0;
+}
+
 bool guest_init(const char* imagePath) {
 #ifdef __SWITCH__
     {
@@ -88,6 +96,9 @@ bool guest_init(const char* imagePath) {
     size_t count = 0;
     for (PPCFuncMapping* m = PPCFuncMappings; m->guest; ++m, ++count)
         PPC_LOOKUP_FUNC(gBase, m->guest) = m->host;
+    // Empty function-table slots (code range and the unused tail up to the pool) call a trap instead of a null pointer:
+    // a null call is an instruction abort at pc=0 on the Switch with no information. The trap logs the target and returns 0.
+    for (uint64_t y = PPC_CODE_BASE; y < 0x82C20000ull; y += 4) { PPCFunc*& slot = PPC_LOOKUP_FUNC(gBase, (uint32_t)y); if (!slot) slot = g3_bad_call; }
     guest_commit(kWinLo, 0x10000);   // Xenos register page
     fprintf(stderr, "[guest] base=%p image=0x%llX functions=%zu\n", (void*)gBase, (unsigned long long)PPC_IMAGE_SIZE, count);
     return true;
