@@ -98,7 +98,7 @@ bool guest_init(const char* imagePath) {
         PPC_LOOKUP_FUNC(gBase, m->guest) = m->host;
     // Empty function-table slots (code range and the unused tail up to the pool) call a trap instead of a null pointer:
     // a null call is an instruction abort at pc=0 on the Switch with no information. The trap logs the target and returns 0.
-    for (uint64_t y = PPC_CODE_BASE; y < 0x82C20000ull; y += 4) { PPCFunc*& slot = PPC_LOOKUP_FUNC(gBase, (uint32_t)y); if (!slot) slot = g3_bad_call; }
+    for (uint64_t y = PPC_CODE_BASE; y < 0x82690000ull; y += 4) { PPCFunc*& slot = PPC_LOOKUP_FUNC(gBase, (uint32_t)y); if (!slot) slot = g3_bad_call; }
     guest_commit(kWinLo, 0x10000);   // Xenos register page
     fprintf(stderr, "[guest] base=%p image=0x%llX functions=%zu\n", (void*)gBase, (unsigned long long)PPC_IMAGE_SIZE, count);
     return true;
