@@ -4,6 +4,18 @@ Reverse-engineering and porting research for **Dynasty Warriors: Gundam 3 (Xbox 
 
 > **Current status:** the XEX is statically recompiled to C++ (23,735 functions, 0 tool errors, syntax-checked on x86). Nothing has run yet: there is no runtime and no Switch/ARM64 build. See [RECOMP_TEST.md](docs/analysis/RECOMP_TEST.md).
 
+## Folder layout on the Switch SD card
+
+```
+sdmc:/switch/Gundam3-Switch/
+    Gundam3-Switch.nro        (build artifact)
+    Gundam3-Switch.log        (written by the app)
+    pipeline.cache            (Vulkan pipeline cache)
+    game/                     (your own game files: default.xex, Data/, ...)
+```
+
+The game files are never stored in this repository.
+
 ## Project goals
 
 - Preserve the original game's code paths, gameplay rules, character behavior, and motion data wherever technically possible.

@@ -1,6 +1,6 @@
 // Gundam3-Switch render harness: proves the Vulkan path (MesaBO2 static NVK) boots on the console.
 // It is NOT the game. No recompiled code is linked yet. Not yet tested on hardware.
-// Exit with the + button. Folder: sdmc:/switch/Gundam3-Switch  Log: sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log
+// Exit with the + button. Game files go in sdmc:/switch/Gundam3-Switch/game. Folder: sdmc:/switch/Gundam3-Switch  Log: sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log
 #include <switch.h>
 #include <sys/stat.h>
 #include <cmath>
@@ -11,7 +11,14 @@
 static const char* kDir = "sdmc:/switch/Gundam3-Switch";
 static const char* kLogPath = "sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log";
 static const char* kCachePath = "sdmc:/switch/Gundam3-Switch/pipeline.cache";
+// Game files (default.xex, Data/, ...) live in the "game" folder next to the NRO.
+static const char* kGameDir = "sdmc:/switch/Gundam3-Switch/game";
 static FILE* gLog = nullptr;
+
+static bool exists(const char* path) {
+    struct stat st;
+    return stat(path, &st) == 0;
+}
 
 static void logf(const char* fmt, ...) {
     if (!gLog) return;
@@ -28,6 +35,10 @@ int main() {
     mkdir(kDir, 0777);
     gLog = fopen(kLogPath, "w");
     logf("Gundam3-Switch render harness 0.1");
+    mkdir(kGameDir, 0777);
+    logf("game folder %s: %s", kGameDir, exists(kGameDir) ? "present" : "missing");
+    logf("  default.xex: %s", exists("sdmc:/switch/Gundam3-Switch/game/default.xex") ? "found" : "NOT found");
+    logf("  Data/:       %s", exists("sdmc:/switch/Gundam3-Switch/game/Data") ? "found" : "NOT found");
 
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     PadState pad;
