@@ -250,9 +250,10 @@ static void* thread_entry(void* arg) {
     if (a->apiStartup) { ctx.r3.u64 = a->start; ctx.r4.u64 = a->startCtx; PPC_CALL_INDIRECT_FUNC(a->apiStartup); }
     else { ctx.r3.u64 = a->startCtx; PPC_CALL_INDIRECT_FUNC(a->start); }
     if (traced) { fprintf(stderr, "[thread %u] finished, exit code %u\n", a->o->tid, ctx.r3.u32); if (dump_func_trace) dump_func_trace(); }
+    fprintf(stderr, "[thread %u] returned, exit code %u (thread parked)\n", a->o->tid, ctx.r3.u32);
     finish_thread(a->o, ctx.r3.u32);
-    delete a;
-    return nullptr;
+    // Park instead of returning: on the Switch a detached thread that exits can fault with pc=0 while libnx frees its stack.
+    for (;;) g3_sleep_us(1000000);
 }
 // ExCreateThread(PHANDLE, stackSize, PDWORD tid, apiThreadStartup, startRoutine, startContext, flags)
 PPC_FUNC(__imp__ExCreateThread) {
@@ -269,7 +270,11 @@ PPC_FUNC(__imp__ExCreateThread) {
     if (R5) wr32(R5, o->tid);
     RET(0);
 }
-PPC_FUNC(__imp__ExTerminateThread) { if (tCurObj) finish_thread(tCurObj, R3); pthread_exit(nullptr); }
+PPC_FUNC(__imp__ExTerminateThread) {
+    fprintf(stderr, "[thread %u] ExTerminateThread code %u (thread parked)\n", tCurObj ? tCurObj->tid : 0, R3);
+    if (tCurObj) finish_thread(tCurObj, R3);
+    for (;;) g3_sleep_us(1000000);
+}
 PPC_FUNC(__imp__NtResumeThread) {   // (handle, *prevCount)
     std::lock_guard<std::mutex> g(gM); Obj* o = by_handle(R3);
     if (!o) { RET(STATUS_INVALID_HANDLE); return; }
