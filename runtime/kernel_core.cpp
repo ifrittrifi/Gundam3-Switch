@@ -29,8 +29,6 @@ PPC_FUNC(__imp__RtlInitializeCriticalSectionAndSpinCount) { IMPORT_ENTER(RtlInit
 PPC_FUNC(__imp__RtlEnterCriticalSection) { cs_of(R3).lock(); }
 PPC_FUNC(__imp__RtlLeaveCriticalSection) { cs_of(R3).unlock(); }
 PPC_FUNC(__imp__RtlTryEnterCriticalSection) { RET(cs_of(R3).try_lock() ? 1 : 0); }
-PPC_FUNC(__imp__KeEnterCriticalRegion) {}
-PPC_FUNC(__imp__KeLeaveCriticalRegion) {}
 
 // ---- TLS (per host thread) ----
 static std::mutex gTlsMutex;
@@ -83,7 +81,6 @@ PPC_FUNC(__imp__RtlCompareMemoryUlong) {
 }
 
 // ---- misc ----
-PPC_FUNC(__imp__KeGetCurrentProcessType) { RET(1); }  // 1 = user process
 PPC_FUNC(__imp__KeQueryPerformanceFrequency) { RET(50000000); }
 PPC_FUNC(__imp__XGetGameRegion) { RET(0xFF); }       // region-free
 PPC_FUNC(__imp__DbgPrint) { IMPORT_ENTER(DbgPrint); if (R3) fprintf(stderr, "[DbgPrint] %s\n", (const char*)(gBase + R3)); }

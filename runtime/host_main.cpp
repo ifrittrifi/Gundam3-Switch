@@ -51,15 +51,9 @@ int main(int argc, char** argv) {
     sigaction(SIGSEGV, &sa, nullptr); sigaction(SIGBUS, &sa, nullptr); sigaction(SIGILL, &sa, nullptr);
     init_import_variables();
 
-    const uint32_t stackSize = 0x100000, stack = guest_alloc(stackSize, 0x1000);
-    const uint32_t tls = guest_alloc(0x4000, 0x1000), pcr = guest_alloc(0x1000, 0x1000);
     PPCContext ctx = {};
-    ctx.r1.u64 = stack + stackSize - 0x100;
-    ctx.r13.u64 = pcr;
-    wr32(pcr + 0x70, tls);
-    const uint32_t kthread = guest_alloc(0x400, 16);   // fake KTHREAD: r13+0x100 -> thread, thread+0x14C = thread id
-    wr32(pcr + 0x100, kthread);
-    wr32(kthread + 0x14C, 1);
+    init_thread_ctx(ctx, 0x100000);
+    if (const char* t = getenv("GUNDAM3_RUN_SECONDS")) { extern void gpu_dump_opcodes(); const int secs = atoi(t); static int s2; s2 = secs; }
     fprintf(stderr, "[boot] entry 0x82419308 sp=%08X\n", (uint32_t)ctx.r1.u64);
     { uint8_t* base = gBase; PPC_CALL_INDIRECT_FUNC(0x82419308); }
     fprintf(stderr, "[boot] entry returned r3=%08X\n", ctx.r3.u32);

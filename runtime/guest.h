@@ -21,6 +21,9 @@ inline void wr16(uint32_t a, uint16_t v) { *(uint16_t*)(gBase + a) = __builtin_b
 inline void wr64(uint32_t a, uint64_t v) { *(uint64_t*)(gBase + a) = __builtin_bswap64(v); }
 inline void wr8(uint32_t a, uint8_t v) { *(uint8_t*)(gBase + a) = v; }
 
+// Per-thread guest context: fake PCR (r13) and KTHREAD, guest stack. Returns the stack top.
+void init_thread_ctx(PPCContext& ctx, uint32_t stackSize);
+
 // Import tracing (set GUNDAM3_TRACE=1). Unimplemented imports log once and return 0.
 void import_trace(const char* name, PPCContext& ctx);
 void import_unimplemented(const char* name, PPCContext& ctx);
