@@ -34,20 +34,26 @@ static FILE* gLog = nullptr;
 // Crash handler: libnx calls this on a data abort etc.; it writes what faulted to the log (guest address if inside the guest window).
 int main();
 extern "C" void __libnx_exception_handler(ThreadExceptionDump* ex) {
-    uint64_t far = ex->far.x;
-    fprintf(stderr, "\n[CRASH] error_desc=%u pc=%llX far=%llX", ex->error_desc, (unsigned long long)ex->pc.x, (unsigned long long)far);
-    if (gBase && far >= (uint64_t)gBase && far < (uint64_t)gBase + 0x100000000ull) fprintf(stderr, " (guest address %08X)", (uint32_t)(far - (uint64_t)gBase));
-    fprintf(stderr, "\n");
-    auto describe = [](const char* what, uint64_t a) {
-        MemoryInfo mi; u32 pi; if (R_FAILED(svcQueryMemory(&mi, &pi, a))) { fprintf(stderr, "  %s=%llX (query failed)\n", what, (unsigned long long)a); return; }
-        fprintf(stderr, "  %s=%llX region %llX+%llX type=%u perm=%u\n", what, (unsigned long long)a, (unsigned long long)mi.addr, (unsigned long long)mi.size, mi.type, mi.perm);
-    };
-    describe("pc", ex->pc.x); describe("lr", ex->lr.x); describe("sp", ex->sp.x);
-    fprintf(stderr, "  gBase=%p main=%p\n", (void*)gBase, (void*)&main);
-    for (int i = 0; i < 31; i += 1) fprintf(stderr, "  x%d=%llX%s", i, (unsigned long long)ex->cpu_gprs[i].x, (i % 4 == 3) ? "\n" : "");
-    fprintf(stderr, "\n");
+    // One crash at a time (several threads can fault together): serialise, and print each crash as one block.
+    static std::atomic_flag busy = ATOMIC_FLAG_INIT;
+    while (busy.test_and_set(std::memory_order_acquire)) svcSleepThread(1000000);
+    const uint64_t far = ex->far.x, base = (uint64_t)&main;
+    char b[1536]; int n = 0;
+    n += snprintf(b + n, sizeof b - n, "\n[CRASH] thread=%p error_desc=%u pc=%llX far=%llX", (void*)threadGetSelf(), ex->error_desc, (unsigned long long)ex->pc.x, (unsigned long long)far);
+    if (gBase && far >= (uint64_t)gBase && far < (uint64_t)gBase + 0x100000000ull) n += snprintf(b + n, sizeof b - n, " (guest address %08X)", (uint32_t)(far - (uint64_t)gBase));
+    n += snprintf(b + n, sizeof b - n, "\n  main=%llX  pc=main%+lld  lr=main%+lld  sp=%llX  fp=%llX\n  frames (offset from main):", (unsigned long long)base, (long long)(ex->pc.x - base), (long long)(ex->lr.x - base), (unsigned long long)ex->sp.x, (unsigned long long)ex->fp.x);
+    uint64_t fp = ex->fp.x;
+    for (int d = 0; d < 14 && fp && !(fp & 7); d++) {
+        MemoryInfo mi; u32 pi; if (R_FAILED(svcQueryMemory(&mi, &pi, fp)) || !(mi.perm & 1)) break;
+        const uint64_t* fr = (const uint64_t*)fp;
+        n += snprintf(b + n, sizeof b - n, " %+lld", (long long)(fr[1] - base));
+        if (fr[0] <= fp) break; fp = fr[0];
+    }
+    n += snprintf(b + n, sizeof b - n, "\n  x0=%llX x1=%llX x2=%llX x3=%llX x19=%llX x20=%llX\n", (unsigned long long)ex->cpu_gprs[0].x, (unsigned long long)ex->cpu_gprs[1].x, (unsigned long long)ex->cpu_gprs[2].x, (unsigned long long)ex->cpu_gprs[3].x, (unsigned long long)ex->cpu_gprs[19].x, (unsigned long long)ex->cpu_gprs[20].x);
+    fputs(b, stderr);
     dump_recent_imports();
     fflush(stderr);
+    busy.clear(std::memory_order_release);
 }
 
 static void* guest_thread(void*) {
