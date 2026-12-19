@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['switch/**', 'recompiled/**', 'scripts/build_recomp_aarch64.sh', '.github/workflows/**']
+    paths: ['switch/**', 'runtime/**', 'recompiled/**', 'scripts/build_recomp_aarch64.sh', '.github/workflows/**']
 permissions:
   contents: read
 jobs:
