@@ -13,6 +13,7 @@ permissions:
   contents: read
 jobs:
   harness:
+    needs: recomp-aarch64-lib
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -26,19 +27,31 @@ jobs:
           out=$(sh third_party/mesabo2-switch/tools/fetch-sdk.sh "$RUNNER_TEMP/sdk")
           echo "$out"
           echo "$out" | tail -n1 >> "$GITHUB_ENV"
-      - name: Build harness (devkitA64)
+      - name: SIMDe (pinned to the commit used by XenonRecomp ddd128bc)
         run: |
-          docker run --rm -e MESA_SDK=/mesa-sdk -v "$MESA_SDK:/mesa-sdk:ro" -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/out:/out" \
+          git clone --filter=blob:none https://github.com/simd-everywhere/simde-no-tests "$RUNNER_TEMP/simde"
+          git -C "$RUNNER_TEMP/simde" checkout a532a12ca9bbdc5e6547eb602e6256b71a5377d4
+      - name: Extract recompiled headers
+        run: mkdir -p "$RUNNER_TEMP/recomp_src" && tar -C "$RUNNER_TEMP/recomp_src" -xJf recompiled/ppc_recomp_output.tar.xz
+      - uses: actions/download-artifact@v4
+        with:
+          name: recomp-aarch64-lib
+          path: ${{ runner.temp }}/libart
+      - name: "Build NRO (devkitA64; harness, runtime, recompiled library)"
+        run: |
+          docker run --rm -v "$MESA_SDK:/mesa-sdk:ro" -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/out:/out" \
+            -v "$RUNNER_TEMP/simde:/simde:ro" -v "$RUNNER_TEMP/recomp_src:/recomp_src:ro" -v "$RUNNER_TEMP/libart:/libart:ro" \
             devkitpro/devkita64:latest sh -euc '
               dkp-pacman -S --needed --noconfirm switch-cmake switch-zlib switch-libexpat >/dev/null
               export DEVKITPRO=/opt/devkitpro
               cmake -S /src/switch -B /out/harness -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake \
-                -DMESA_SDK=/mesa-sdk -DMESABO2_DIR=/src/third_party/mesabo2-switch
+                -DMESA_SDK=/mesa-sdk -DMESABO2_DIR=/src/third_party/mesabo2-switch \
+                -DGUNDAM3_RECOMP_LIB=/libart/recomp/libgundam3_recomp.a -DGUNDAM3_RECOMP_INC=/recomp_src -DGUNDAM3_SIMDE_DIR=/simde
               cmake --build /out/harness -j"$(nproc)"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gundam3-harness-nro
+          name: gundam3-switch-nro
           path: ${{ runner.temp }}/out/harness/*.nro
           if-no-files-found: warn
 

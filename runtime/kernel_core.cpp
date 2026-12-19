@@ -2,7 +2,7 @@
 // (import_unimplemented) until the boot log shows it is needed.
 #include "guest.h"
 #include <atomic>
-#include <unistd.h>
+#include "platform.h"
 #include <cstdio>
 #include <cstring>
 #include <mutex>
@@ -129,9 +129,5 @@ PPC_FUNC(__imp__XexGetProcedureAddress) {
     RET(0);
 }
 
-extern "C" void dump_func_trace() __attribute__((weak));
-PPC_FUNC(__imp__XamLoaderTerminateTitle) {
-    fprintf(stderr, "[boot] XamLoaderTerminateTitle called\n");
-    if (dump_func_trace) dump_func_trace();
-    fflush(stderr); _exit(0);
-}
+void g3_on_terminate();   // platform specific (host: exit; Switch: log and park)
+PPC_FUNC(__imp__XamLoaderTerminateTitle) { g3_on_terminate(); for (;;) g3_sleep_us(100000); }

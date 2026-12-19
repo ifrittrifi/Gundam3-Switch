@@ -8,7 +8,7 @@
 #include <cstring>
 #include <map>
 #include <mutex>
-#include <thread>
+#include "platform.h"
 
 #define R3 ctx.r3.u32
 #define R4 ctx.r4.u32
@@ -37,8 +37,8 @@ void gpu_stats(uint64_t* draws, uint64_t* swaps, uint64_t* packets) { *draws = g
 static void start_cp() {
     if (gCpRunning.exchange(true)) return;
     guest_commit(kMmio, 0x10000);
-    std::thread(cp_thread).detach();
-    std::thread(vsync_thread).detach();
+    g3_spawn([](void*) -> void* { cp_thread(); return nullptr; }, nullptr, 2u << 20);
+    g3_spawn([](void*) -> void* { vsync_thread(); return nullptr; }, nullptr, 2u << 20);
 }
 
 // ---- Vd* imports ----
@@ -97,7 +97,7 @@ static void fire_interrupt(uint32_t source) {
 }
 static void vsync_thread() {
     for (;;) {
-        std::this_thread::sleep_for(std::chrono::microseconds(16667));
+        g3_sleep_us(16667);
         ++gVsyncCount; fire_interrupt(0);
     }
 }
@@ -117,7 +117,7 @@ static void exec_packet(const uint32_t* d, uint32_t op, uint32_t n, int depth) {
             uint32_t v = memSpace ? rd32(phys(addr & ~3u)) : gRegs[addr & 0x5FFF];
             if (wait_cmp(func, v & mask, ref)) break;
             if (std::chrono::steady_clock::now() - t0 > std::chrono::seconds(2)) { if (++gWaitTimeouts <= 5) fprintf(stderr, "[gpu] WAIT_REG_MEM timeout addr=%08X ref=%08X mask=%08X func=%u\n", addr, ref, mask, func); break; }
-            std::this_thread::yield();
+            g3_yield();
         }
         break; }
     case 0x3D: if (n >= 2) wr32(phys(d[0] & ~3u), d[1]); break;                    // MEM_WRITE
@@ -159,9 +159,9 @@ static void cp_thread() {
     uint32_t rptr = 0;
     uint64_t lastReport = 0;
     for (;;) {
-        if (!gRingBase) { std::this_thread::sleep_for(std::chrono::milliseconds(1)); continue; }
+        if (!gRingBase) { g3_sleep_us(1000); continue; }
         const uint32_t sizeDw = gRingSize / 4, wptr = rd32(kWptrReg) & (sizeDw - 1);
-        if (rptr == wptr) { std::this_thread::sleep_for(std::chrono::microseconds(200)); continue; }
+        if (rptr == wptr) { g3_sleep_us(200); continue; }
         while (rptr != wptr) {
             uint32_t h = rd32(gRingBase + rptr * 4);
             uint32_t type = h >> 30, n = 1, op = 0; uint32_t buf[0x4001];

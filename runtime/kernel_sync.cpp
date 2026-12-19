@@ -9,7 +9,8 @@
 #include <cstdlib>
 #include <map>
 #include <mutex>
-#include <thread>
+#include "platform.h"
+#include <pthread.h>
 #include <unordered_map>
 
 #define R3 ctx.r3.u32
@@ -29,7 +30,6 @@ struct Obj {
     int signal = 0;          // events / semaphore count / mutant (1 = free)
     int limit = 0x7FFFFFFF;
     uint32_t addr = 0;       // guest shadow / embedded address
-    std::thread th;          // thread objects
     bool done = false;       // thread finished
     int suspend = 0;
     uint32_t tid = 0;
@@ -47,8 +47,6 @@ static thread_local uint32_t tKThread = 0;
 
 extern "C" void g3_trace_target() __attribute__((weak));
 extern "C" void dump_func_trace() __attribute__((weak));
-struct ThreadExit {};
-static thread_local uint32_t exit_code_for_current = 0;
 
 static Obj* obj_at(uint32_t a) {            // gM held
     auto it = gByAddr.find(a);
@@ -196,7 +194,7 @@ PPC_FUNC(__imp__NtWaitForMultipleObjectsEx) {
 }
 PPC_FUNC(__imp__KeDelayExecutionThread) {   // (mode, alertable, interval*)
     int64_t t = R5 ? (int64_t)__builtin_bswap64(*(uint64_t*)(gBase + R5)) : 0;
-    std::this_thread::sleep_for(std::chrono::microseconds(t < 0 ? -t / 10 : 0)); RET(0);
+    g3_sleep_us((unsigned)(t < 0 ? -t / 10 : 0)); RET(0);
 }
 
 // ---- handles / objects ----
@@ -229,24 +227,31 @@ PPC_FUNC(__imp__KeUnlockL2) {}
 
 // ---- threads ----
 struct ThreadArgs { Obj* o; uint32_t apiStartup, start, startCtx, stackSize; };
-static void thread_main(ThreadArgs* a) {
+static thread_local Obj* tCurObj = nullptr;
+static void finish_thread(Obj* o, uint32_t code) {
+    std::lock_guard<std::mutex> g(gM);
+    o->exitCode = code; o->done = true; o->signal = 1; sync_hdr(o);
+    wr32(o->addr + 0x140, code);   // the game reads signal (+4) and exit code (+0x140)
+    gCv.notify_all();
+}
+static void* thread_entry(void* arg) {
+    ThreadArgs* a = (ThreadArgs*)arg;
     PPCContext ctx = {};
     init_thread_ctx(ctx, a->stackSize);
     uint8_t* base = gBase;
+    tCurObj = a->o;
     {   // wait while created suspended
         std::unique_lock<std::mutex> lk(gM);
         gCv.wait(lk, [&] { return a->o->suspend == 0; });
     }
     const bool traced = getenv("G3_TRACE_TID") && (uint32_t)atoi(getenv("G3_TRACE_TID")) == a->o->tid && g3_trace_target;
     if (traced) g3_trace_target();
-    try {
-        if (a->apiStartup) { ctx.r3.u64 = a->start; ctx.r4.u64 = a->startCtx; PPC_CALL_INDIRECT_FUNC(a->apiStartup); }
-        else { ctx.r3.u64 = a->startCtx; PPC_CALL_INDIRECT_FUNC(a->start); }
-        a->o->exitCode = ctx.r3.u32;
-    } catch (ThreadExit&) { a->o->exitCode = exit_code_for_current; }
-    if (traced) { fprintf(stderr, "[thread %u] finished, exit code %u\n", a->o->tid, a->o->exitCode); dump_func_trace(); }
-    { std::lock_guard<std::mutex> g(gM); a->o->done = true; a->o->signal = 1; sync_hdr(a->o); wr32(a->o->addr + 0x140, a->o->exitCode); gCv.notify_all(); }   // game reads signal (+4) and exit code (+0x140)
+    if (a->apiStartup) { ctx.r3.u64 = a->start; ctx.r4.u64 = a->startCtx; PPC_CALL_INDIRECT_FUNC(a->apiStartup); }
+    else { ctx.r3.u64 = a->startCtx; PPC_CALL_INDIRECT_FUNC(a->start); }
+    if (traced) { fprintf(stderr, "[thread %u] finished, exit code %u\n", a->o->tid, ctx.r3.u32); if (dump_func_trace) dump_func_trace(); }
+    finish_thread(a->o, ctx.r3.u32);
     delete a;
+    return nullptr;
 }
 // ExCreateThread(PHANDLE, stackSize, PDWORD tid, apiThreadStartup, startRoutine, startContext, flags)
 PPC_FUNC(__imp__ExCreateThread) {
@@ -258,13 +263,12 @@ PPC_FUNC(__imp__ExCreateThread) {
     auto* a = new ThreadArgs{o, R6, R7, R8, R4 ? R4 : 0x40000};
     if (a->stackSize < 0x10000) a->stackSize = 0x10000;
     fprintf(stderr, "[thread] create id=%u start=%08X ctx=%08X flags=%X\n", o->tid, R7, R8, R9);
-    o->th = std::thread(thread_main, a);
-    o->th.detach();
+    if (!g3_spawn(thread_entry, a, 8u << 20)) { fprintf(stderr, "[thread] pthread_create failed\n"); RET(0xC0000017u); return; }
     if (R3) wr32(R3, new_handle(o));
     if (R5) wr32(R5, o->tid);
     RET(0);
 }
-PPC_FUNC(__imp__ExTerminateThread) { exit_code_for_current = R3; throw ThreadExit{}; }
+PPC_FUNC(__imp__ExTerminateThread) { if (tCurObj) finish_thread(tCurObj, R3); pthread_exit(nullptr); }
 PPC_FUNC(__imp__NtResumeThread) {   // (handle, *prevCount)
     std::lock_guard<std::mutex> g(gM); Obj* o = by_handle(R3);
     if (!o) { RET(STATUS_INVALID_HANDLE); return; }

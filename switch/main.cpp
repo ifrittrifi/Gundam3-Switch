@@ -1,5 +1,6 @@
-// Gundam3-Switch render harness: proves the Vulkan path (MesaBO2 static NVK) boots on the console.
-// It is NOT the game. No recompiled code is linked yet. Not yet tested on hardware.
+// Gundam3-Switch: Vulkan harness (MesaBO2 static NVK) + the recompiled-game runtime (experimental, never run on hardware yet).
+// The Vulkan loop only clears the screen; the guest (Xbox 360 game) runs in its own thread and reports to the log.
+// Needs sdmc:/switch/Gundam3-Switch/game/image.bin (decrypted image made on a PC with tools/xex_dump) and the game's Data folder next to it.
 // Exit with the + button. Game files go in sdmc:/switch/Gundam3-Switch/game, shaders in .../shaders. Folder: sdmc:/switch/Gundam3-Switch  Log: sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log
 #include <switch.h>
 #include <sys/stat.h>
@@ -7,6 +8,18 @@
 #include <cstdarg>
 #include <cstdio>
 #include <mesabo2/mesabo2.h>
+#include <atomic>
+#include <cstdlib>
+#include <cstring>
+#include <pthread.h>
+#include "guest.h"
+#include "platform.h"
+
+int g3_boot(const char* imagePath);
+void gpu_stats(uint64_t* draws, uint64_t* swaps, uint64_t* packets);
+uint64_t guest_mapped_bytes();
+static std::atomic<int> gGuestState{0};   // 0 not started, 1 running, 2 boot returned, 3 title terminated, 4 init failed
+void g3_on_terminate() { fprintf(stderr, "[boot] XamLoaderTerminateTitle called\n"); gGuestState = 3; }
 
 static const char* kDir = "sdmc:/switch/Gundam3-Switch";
 static const char* kLogPath = "sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log";
@@ -17,6 +30,37 @@ static const char* kShaderDir = "sdmc:/switch/Gundam3-Switch/shaders";
 // The Vulkan pipeline cache (driver-compiled shader code, created at run time) is kept in the shaders folder.
 static const char* kCachePath = "sdmc:/switch/Gundam3-Switch/shaders/pipeline.cache";
 static FILE* gLog = nullptr;
+
+// Crash handler: libnx calls this on a data abort etc.; it writes what faulted to the log (guest address if inside the guest window).
+extern "C" void __libnx_exception_handler(ThreadExceptionDump* ex) {
+    uint64_t far = ex->far.x;
+    fprintf(stderr, "\n[CRASH] error_desc=%u pc=%llX far=%llX", ex->error_desc, (unsigned long long)ex->pc.x, (unsigned long long)far);
+    if (gBase && far >= (uint64_t)gBase && far < (uint64_t)gBase + 0x100000000ull) fprintf(stderr, " (guest address %08X)", (uint32_t)(far - (uint64_t)gBase));
+    fprintf(stderr, "\n");
+    dump_recent_imports();
+    fflush(stderr);
+}
+
+static void* guest_thread(void*) {
+    gGuestState = 1;
+    const int rc = g3_boot("sdmc:/switch/Gundam3-Switch/game/image.bin");
+    fprintf(stderr, "[guest] g3_boot returned %d\n", rc);
+    if (gGuestState == 1) gGuestState = rc ? 4 : 2;
+    return nullptr;
+}
+
+// debug.txt next to the NRO: KEY=VALUE lines become environment variables (GUNDAM3_TRACE=1, GUNDAM3_TRACE_IO=1, ...).
+static void load_debug_settings() {
+    FILE* f = fopen("sdmc:/switch/Gundam3-Switch/debug.txt", "r");
+    if (!f) return;
+    char line[256];
+    while (fgets(line, sizeof line, f)) {
+        char* eq = strchr(line, '='); if (!eq) continue;
+        *eq = 0; char* v = eq + 1; v[strcspn(v, "\r\n")] = 0;
+        setenv(line, v, 1); fprintf(stderr, "[debug.txt] %s=%s\n", line, v);
+    }
+    fclose(f);
+}
 
 static bool exists(const char* path) {
     struct stat st;
@@ -36,8 +80,13 @@ static void logf(const char* fmt, ...) {
 int main() {
     mkdir("sdmc:/switch", 0777);
     mkdir(kDir, 0777);
-    gLog = fopen(kLogPath, "w");
-    logf("Gundam3-Switch render harness 0.1");
+    gLog = freopen(kLogPath, "w", stderr);   // runtime messages (fprintf(stderr, ...)) and logf() share one log file
+    setvbuf(stderr, nullptr, _IONBF, 0);
+    logf("Gundam3-Switch 0.2 (harness + experimental runtime)");
+    setenv("GUNDAM3_GAME_DIR", kGameDir, 1);
+    setenv("GUNDAM3_SAVE_DIR", "sdmc:/switch/Gundam3-Switch/save", 1);
+    load_debug_settings();
+    logf("  image.bin:   %s", exists("sdmc:/switch/Gundam3-Switch/game/image.bin") ? "found" : "NOT found");
     mkdir(kGameDir, 0777);
     logf("game folder %s: %s", kGameDir, exists(kGameDir) ? "present" : "missing");
     logf("  default.xex: %s", exists("sdmc:/switch/Gundam3-Switch/game/default.xex") ? "found" : "NOT found");
@@ -60,12 +109,17 @@ int main() {
     const int rc = mesabo2_init(&cfg, &ctx);
     if (rc != 0) {
         logf("mesabo2_init failed at step %d", rc);
-        if (gLog) fclose(gLog);
         return 1;
     }
     logf("GPU: %s, %ux%u, %u images", ctx.gpu_name, ctx.extent.width, ctx.extent.height, ctx.image_count);
 
     VkPipelineCache cache = mesabo2_pipeline_cache_load(&ctx, kCachePath);
+
+    if (exists("sdmc:/switch/Gundam3-Switch/game/image.bin")) {
+        pthread_t th; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, 16u << 20);
+        if (pthread_create(&th, &at, guest_thread, nullptr) == 0) { pthread_detach(th); logf("guest thread started"); }
+        else logf("could not start the guest thread");
+    } else logf("guest not started: game/image.bin missing");
 
     float t = 0.f;
     unsigned frames = 0;
@@ -81,12 +135,15 @@ int main() {
         t += 0.016f;
         mesabo2_clear(&ctx, &f, 0.1f + 0.1f * std::sin(t), 0.1f, 0.2f + 0.1f * std::sin(t * 0.7f), 1.f);
         if (mesabo2_end_frame(&ctx, &f) < 0) { logf("end_frame error"); break; }
-        if (++frames % 600 == 0) logf("frame %u, fps %u", frames, mesabo2_fps());
+        if (++frames % 600 == 0) {
+            uint64_t d = 0, sw = 0, pk = 0; gpu_stats(&d, &sw, &pk);
+            logf("frame %u, fps %u | guest state %d, mapped %llu MB, gpu packets %llu draws %llu swaps %llu", frames, mesabo2_fps(), gGuestState.load(),
+                 (unsigned long long)(guest_mapped_bytes() >> 20), (unsigned long long)pk, (unsigned long long)d, (unsigned long long)sw);
+        }
     }
 
     logf("exiting after %u frames", frames);
     mesabo2_pipeline_cache_save(&ctx, cache, kCachePath);
     mesabo2_shutdown(&ctx);
-    if (gLog) fclose(gLog);
     return 0;
 }
