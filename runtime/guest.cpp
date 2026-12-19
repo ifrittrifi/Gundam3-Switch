@@ -70,8 +70,17 @@ extern "C" void g3_ring_push(uint32_t target, uint32_t lr) { tRing[tRingN & 31][
 static thread_local const char* tFn[64]; static thread_local unsigned tFnN = 0;
 extern "C" void g3_fn_enter(const char* name) { tFn[tFnN++ & 63] = name; }
 void g3_ring_dump() {
-    fprintf(stderr, "  last guest functions entered, newest last:");
-    for (unsigned i = tFnN > 24 ? tFnN - 24 : 0; i < tFnN; ++i) fprintf(stderr, " %s", tFn[i & 63] + 7);
+    // Written to be safe inside the crash handler: every pointer is checked before it is read.
+    fprintf(stderr, "  functions entered by this thread: %u; last ones, newest last:", tFnN);
+    for (unsigned i = tFnN > 24 ? tFnN - 24 : 0; i < tFnN; ++i) {
+        const char* p = tFn[i & 63];
+        bool ok = p != nullptr;
+#ifdef __SWITCH__
+        if (ok) { MemoryInfo mi; u32 pi; ok = R_SUCCEEDED(svcQueryMemory(&mi, &pi, (u64)p)) && (mi.perm & 1) && (u64)p + 32 <= mi.addr + mi.size; }
+#endif
+        if (!ok) { fprintf(stderr, " <bad:%p>", (const void*)p); continue; }
+        fprintf(stderr, " %.24s", strncmp(p, "__imp__", 7) == 0 ? p + 7 : p);
+    }
     fprintf(stderr, "\n");
     fprintf(stderr, "  last indirect calls (target<-lr), newest last:");
     for (unsigned i = tRingN > 16 ? tRingN - 16 : 0; i < tRingN; ++i) fprintf(stderr, " %08X<-%08X", tRing[i & 31][0], tRing[i & 31][1]);
