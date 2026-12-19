@@ -2,6 +2,7 @@
 // (import_unimplemented) until the boot log shows it is needed.
 #include "guest.h"
 #include <atomic>
+#include <unistd.h>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
@@ -126,4 +127,11 @@ PPC_FUNC(__imp__XexGetProcedureAddress) {
     gThunkAddr[i] = guest_register_thunk(fns[i]);
     wr32(R5, gThunkAddr[i]);
     RET(0);
+}
+
+extern "C" void dump_func_trace() __attribute__((weak));
+PPC_FUNC(__imp__XamLoaderTerminateTitle) {
+    fprintf(stderr, "[boot] XamLoaderTerminateTitle called\n");
+    if (dump_func_trace) dump_func_trace();
+    fflush(stderr); _exit(0);
 }

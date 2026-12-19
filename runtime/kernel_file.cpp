@@ -98,6 +98,7 @@ PPC_FUNC(__imp__NtReadFile) {
     uint64_t off = fo->pos; if (ctx.r10.u32) { off = __builtin_bswap64(*(uint64_t*)(gBase + ctx.r10.u32)); if ((int64_t)off < 0) off = fo->pos; }
     fseeko(fo->f, (off_t)off, SEEK_SET);
     size_t n = fread(gBase + R8, 1, R9, fo->f); fo->pos = off + n;
+    if (getenv("GUNDAM3_TRACE_IO")) fprintf(stderr, "[io] read %s off=%llu len=%u -> %zu\n", fo->path.c_str() + fo->path.rfind('/') + 1, (unsigned long long)off, R9, n);
     uint32_t st = (n == 0 && R9) ? ST_EOF : ST_OK; set_iosb(R7, st, (uint32_t)n); RET(st);
 }
 PPC_FUNC(__imp__NtWriteFile) {   // (handle, event, apc, apcctx, iosb, buffer, length, byteOffset*)

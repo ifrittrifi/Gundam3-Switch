@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 extern void init_import_variables();
+extern "C" void g3_trace_target();
 static bool gTrace = false;
 static std::mutex gLogMutex;
 static std::deque<std::string> gRecent;
@@ -47,6 +48,7 @@ int main(int argc, char** argv) {
     const char* image = argc > 1 ? argv[1] : "image.bin";
     gTrace = getenv("GUNDAM3_TRACE") != nullptr;
     if (!guest_init(image)) return 1;
+    if (const char* t = getenv("G3_TRACE_TID")) { if (atoi(t) == 1) g3_trace_target(); }
     struct sigaction sa = {}; sa.sa_sigaction = on_segv; sa.sa_flags = SA_SIGINFO;
     sigaction(SIGSEGV, &sa, nullptr); sigaction(SIGBUS, &sa, nullptr); sigaction(SIGILL, &sa, nullptr);
     init_import_variables();
@@ -59,4 +61,21 @@ int main(int argc, char** argv) {
     fprintf(stderr, "[boot] entry returned r3=%08X\n", ctx.r3.u32);
     dump_recent_imports();
     return 0;
+}
+
+// Debug build only (generated header patched to call this): order in which the main thread first enters each guest function.
+#include <atomic>
+extern "C" void dump_func_trace();
+static const char* gSeenTab[1 << 16]; static const char* gOrder[30000]; static unsigned gOrderN = 0;
+static thread_local bool tIsMain = false;
+extern "C" void g3_trace_target() { tIsMain = true; }
+extern "C" void g3_trace_enter(const char* n) {
+    if (!tIsMain) return;
+    unsigned h = (unsigned)(((uintptr_t)n >> 3) * 2654435761u) & 0xFFFF;
+    while (gSeenTab[h]) { if (gSeenTab[h] == n) return; h = (h + 1) & 0xFFFF; }
+    gSeenTab[h] = n; if (gOrderN < 30000) gOrder[gOrderN++] = n;
+}
+extern "C" void dump_func_trace() {
+    fprintf(stderr, "[trace] main thread: %u distinct guest functions entered; all first-entries:\n", gOrderN);
+    for (unsigned i = 0; i < gOrderN; ++i) fprintf(stderr, "  %s\n", gOrder[i] + 7);
 }

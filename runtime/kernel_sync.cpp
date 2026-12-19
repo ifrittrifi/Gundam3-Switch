@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 #include <thread>
@@ -44,7 +45,10 @@ static uint32_t gNextHandle = 0x1000;
 static std::atomic<uint32_t> gNextTid{2};
 static thread_local uint32_t tKThread = 0;
 
+extern "C" void g3_trace_target() __attribute__((weak));
+extern "C" void dump_func_trace() __attribute__((weak));
 struct ThreadExit {};
+static thread_local uint32_t exit_code_for_current = 0;
 
 static Obj* obj_at(uint32_t a) {            // gM held
     auto it = gByAddr.find(a);
@@ -78,6 +82,8 @@ static void sync_hdr(Obj* o) { if (o->addr) wr32(o->addr + 4, (uint32_t)o->signa
 // timeout: guest pointer to LARGE_INTEGER (100 ns units; negative = relative). 0 pointer = infinite.
 static uint32_t wait_one_locked(std::unique_lock<std::mutex>& lk, Obj* o, uint32_t pTimeout) {
     auto ok = [&] { return signaled(o); };
+    if (!pTimeout && !ok() && getenv("GUNDAM3_TRACE_WAITS"))
+        fprintf(stderr, "[wait] thread %u blocks on obj addr=%08X type=%d signal=%d\n", tKThread ? rd32(tKThread + 0x14C) : 0, o->addr, o->type, o->signal);
     if (!pTimeout) { gCv.wait(lk, ok); }
     else {
         int64_t t = (int64_t)__builtin_bswap64(*(uint64_t*)(gBase + pTimeout));
@@ -112,7 +118,7 @@ void init_thread_ctx(PPCContext& ctx, uint32_t stackSize) {
     const uint32_t stack = guest_alloc(stackSize, 0x1000);
     const uint32_t tls = guest_alloc(0x4000, 0x1000), pcr = guest_alloc(0x1000, 0x1000);
     const uint32_t kthread = guest_alloc(0x400, 16);   // fake KTHREAD: r13+0x100 -> thread, thread+0x14C = thread id
-    wr32(pcr + 0x70, tls); wr32(pcr + 0x100, kthread);
+    wr32(pcr + 0x00, tls); wr32(pcr + 0x70, tls); wr32(pcr + 0x100, kthread);   // [r13+0] = static TLS block
     wr32(kthread + 0x14C, gNextTid.fetch_add(1));
     wr32(kthread + 0x14C, rd32(kthread + 0x14C));
     ctx.r1.u64 = stack + stackSize - 0x100;
@@ -230,12 +236,15 @@ static void thread_main(ThreadArgs* a) {
         std::unique_lock<std::mutex> lk(gM);
         gCv.wait(lk, [&] { return a->o->suspend == 0; });
     }
+    const bool traced = getenv("G3_TRACE_TID") && (uint32_t)atoi(getenv("G3_TRACE_TID")) == a->o->tid && g3_trace_target;
+    if (traced) g3_trace_target();
     try {
         if (a->apiStartup) { ctx.r3.u64 = a->start; ctx.r4.u64 = a->startCtx; PPC_CALL_INDIRECT_FUNC(a->apiStartup); }
         else { ctx.r3.u64 = a->startCtx; PPC_CALL_INDIRECT_FUNC(a->start); }
         a->o->exitCode = ctx.r3.u32;
-    } catch (ThreadExit&) {}
-    { std::lock_guard<std::mutex> g(gM); a->o->done = true; gCv.notify_all(); }
+    } catch (ThreadExit&) { a->o->exitCode = exit_code_for_current; }
+    if (traced) { fprintf(stderr, "[thread %u] finished, exit code %u\n", a->o->tid, a->o->exitCode); dump_func_trace(); }
+    { std::lock_guard<std::mutex> g(gM); a->o->done = true; a->o->signal = 1; sync_hdr(a->o); wr32(a->o->addr + 0x140, a->o->exitCode); gCv.notify_all(); }   // game reads signal (+4) and exit code (+0x140)
     delete a;
 }
 // ExCreateThread(PHANDLE, stackSize, PDWORD tid, apiThreadStartup, startRoutine, startContext, flags)
@@ -254,7 +263,7 @@ PPC_FUNC(__imp__ExCreateThread) {
     if (R5) wr32(R5, o->tid);
     RET(0);
 }
-PPC_FUNC(__imp__ExTerminateThread) { throw ThreadExit{}; }
+PPC_FUNC(__imp__ExTerminateThread) { exit_code_for_current = R3; throw ThreadExit{}; }
 PPC_FUNC(__imp__NtResumeThread) {   // (handle, *prevCount)
     std::lock_guard<std::mutex> g(gM); Obj* o = by_handle(R3);
     if (!o) { RET(STATUS_INVALID_HANDLE); return; }
