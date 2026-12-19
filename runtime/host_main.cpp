@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <thread>
 #include <mutex>
 #include <set>
 #include <string>
@@ -13,6 +14,7 @@
 
 extern void init_import_variables();
 extern "C" void g3_trace_target();
+extern "C" void dump_func_trace() __attribute__((weak));
 static bool gTrace = false;
 static std::mutex gLogMutex;
 static std::deque<std::string> gRecent;
@@ -52,6 +54,7 @@ int main(int argc, char** argv) {
     struct sigaction sa = {}; sa.sa_sigaction = on_segv; sa.sa_flags = SA_SIGINFO;
     sigaction(SIGSEGV, &sa, nullptr); sigaction(SIGBUS, &sa, nullptr); sigaction(SIGILL, &sa, nullptr);
     init_import_variables();
+    if (const char* d = getenv("G3_DUMP_AFTER")) { const int secs = atoi(d); std::thread([secs] { sleep(secs); fprintf(stderr, "[dump] after %d s\n", secs); dump_func_trace(); _exit(3); }).detach(); }
 
     PPCContext ctx = {};
     init_thread_ctx(ctx, 0x100000);
