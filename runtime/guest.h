@@ -7,10 +7,11 @@
 
 extern uint8_t* gBase;                       // guest address 0
 bool guest_init(const char* imagePath);      // reserve 4 GB, load decrypted image, fill the function table
-uint32_t guest_alloc(uint32_t size, uint32_t align = 16);      // user heap (0x10000000..0x7FFFFFFF), zeroed
-uint32_t guest_alloc_physical(uint32_t size, uint32_t align);  // 0xA0000000.. (physical view)
+uint32_t guest_alloc(uint32_t size, uint32_t align = 16);      // pool at 0x83600000.., zeroed
+uint32_t guest_alloc_physical(uint32_t size, uint32_t align);  // same pool, page aligned; physical address = V & 0x1FFFFFFF
 // Guest-callable address backed by a host function (lookup-table slot outside the image's code range).
 uint32_t guest_register_thunk(PPCFunc* fn);
+uint64_t guest_mapped_bytes();
 bool guest_commit(uint32_t addr, uint32_t size);               // make a fixed range usable (zeroed)
 
 inline uint32_t rd32(uint32_t a) { return __builtin_bswap32(*(uint32_t*)(gBase + a)); }

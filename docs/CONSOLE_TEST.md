@@ -21,7 +21,7 @@ sdmc:/switch/Gundam3-Switch/
 ## How to run
 
 Launch the NRO through **title override** (hold R while starting a game) so the application gets the full memory budget. The album/applet
-mode has a much smaller budget and the guest memory mapping will probably fail there.
+mode has a much smaller budget and the 540 MB guest window will probably not fit there.
 Exit with `+`. The screen only shows a clear colour; everything else is in the log.
 
 ## What to send back
@@ -31,8 +31,7 @@ Exit with `+`. The screen only shows a clear colour; everything else is in the l
 | Log line | Meaning |
 |---|---|
 | `[guest] app memory: total ... MB` | memory budget the process got |
-| `[guest] alias region ...` / `using alias-region window` | where the 4 GB guest window was placed |
-| `[guest] probe svcMapPhysicalMemory -> 0x0` | memory mapping works. Any other value: the guest cannot start; send the line |
+| `[guest] aligned_alloc(540 MB) -> 0x...` | the guest memory block (one contiguous 540 MB window) was allocated; `(nil)` means not enough memory |
 | `[boot] entry 0x82419308` | the guest started executing recompiled code |
 | `[CRASH] ... (guest address XXXXXXXX)` | a data abort, with the guest address if it was inside the window |
 | `frame N ... guest state S` | 1 running, 2 entry returned, 3 title terminated itself, 4 init failed |
@@ -45,3 +44,8 @@ Optional `debug.txt` keys: `GUNDAM3_TRACE=1` (every implemented import), `GUNDAM
 - No game rendering: the GPU command processor only parses and counts packets (no Xenos shader translation yet).
 - No audio, no real profile/storage services.
 - On the PC host test the game already runs into its first resource loads; where it stalls next is unknown on the console.
+
+## History of this test
+
+- Run 1 (Vulkan clear loop OK, colours cycled): the guest failed at its first step. `svcMapPhysicalMemory` returned 0xFA01 (Invalid state:
+  homebrew has no SystemResourceSize), so the design was changed to one contiguous block with a compact address layout (see `runtime/guest.cpp`).

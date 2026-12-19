@@ -27,7 +27,7 @@ static uint32_t gRegs[0x6000];
 static std::map<uint32_t, uint64_t> gOpHist;
 static std::atomic<uint32_t> gVsyncCount{0};
 
-static uint32_t phys(uint32_t a) { return (a < 0x20000000) ? 0xA0000000u + a : a; }   // physical -> guest view
+static uint32_t phys(uint32_t a) { return 0x80000000u | (a & 0x1FFFFFFFu); }   // physical -> guest view (pool lives at 0x80000000 + P)
 
 static void fire_interrupt(uint32_t source);
 static void cp_thread();
@@ -36,7 +36,6 @@ void gpu_stats(uint64_t* draws, uint64_t* swaps, uint64_t* packets) { *draws = g
 
 static void start_cp() {
     if (gCpRunning.exchange(true)) return;
-    guest_commit(kMmio, 0x10000);
     g3_spawn([](void*) -> void* { cp_thread(); return nullptr; }, nullptr, 2u << 20);
     g3_spawn([](void*) -> void* { vsync_thread(); return nullptr; }, nullptr, 2u << 20);
 }
