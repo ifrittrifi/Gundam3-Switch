@@ -7,7 +7,7 @@ Decision (owner request, 2026-12-19): rendering on Switch uses **[MesaBO2-Switch
 | Item | State |
 |---|---|
 | `switch/main.cpp`, `switch/CMakeLists.txt` | Render harness NRO: init Vulkan, clear screen with changing colour, FPS overlay, writes `sdmc:/switch/Gundam3-Switch/Gundam3-Switch.log`, exit with `+`. |
-| `.github/workflows/build-nro.yml` | Builds the harness with devkitA64 and the pinned SDK. Ran successfully in CI (run 50409931663); artifact `gundam3-harness-nro`. |
+| `.github/workflows/full-build.yml`, `no-cache-build.yml` | Build the harness with devkitA64 and the pinned SDK (shared jobs in `_build.yml`). The harness built successfully in CI; artifact `gundam3-harness-nro`. |
 | SDK | Zip assembled from the MesaBO2-Switch repo, SHA-256 matched the pinned value `5c973a38...328a26f`. `libvulkan.a` is present. |
 | Source check | `switch/main.cpp` passes `clang++ -fsyntax-only -Wall` against the real SDK Vulkan headers and `mesabo2.h`, with a stubbed `switch.h`. |
 

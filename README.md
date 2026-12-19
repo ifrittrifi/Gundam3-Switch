@@ -39,6 +39,7 @@ The game files are never stored in this repository. What goes in `shaders/` (pre
 | `config/` | `gundam3.toml` and generated `switch_tables.toml` |
 | `docs/analysis/IMPORTS.md` | 241 XEX imports mapped to runtime subsystems |
 | `docs/RENDERER.md` | Vulkan renderer plan with MesaBO2-Switch |
+| `.github/workflows/` | `full-build.yml` (everything from scratch, manual), `no-cache-build.yml` (incremental: only changed sources recompiled, on push and manual), `_build.yml` (shared jobs) |
 | `switch/` | Render harness NRO (Vulkan via MesaBO2-Switch); option `GUNDAM3_BUILD_RECOMP` builds the recompiled code as a library |
 | `recompiled/ppc_recomp_output.tar.xz` | Generated C++ (about 93 MB unpacked; 4.6 MB packed) |
 | `reports/` | Tool logs and jump table report |

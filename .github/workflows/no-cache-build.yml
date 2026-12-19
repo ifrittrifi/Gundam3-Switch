@@ -1,0 +1,16 @@
+# Incremental build: only what changed is recompiled, to save time. Recompiled-code objects come from the
+# Actions cache; a source is recompiled only if its hash (source + compiler flags + generated headers) changed.
+# Runs on pushes that touch the build inputs, or by hand.
+name: no-cache-build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['switch/**', 'recompiled/**', 'scripts/build_recomp_aarch64.sh', '.github/workflows/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/_build.yml
+    with:
+      incremental: true

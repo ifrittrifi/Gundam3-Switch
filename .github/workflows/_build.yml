@@ -1,12 +1,14 @@
-# Builds the render harness NRO with devkitA64 and the pinned MesaBO2 SDK. Manual run or push to main.
-# Jobs: harness (render test NRO), recomp-arm64-check (clang, AArch64 syntax check of the recompiled code),
-# recomp-aarch64-lib (compile the recompiled code with clang against the devkitA64 sysroot into libgundam3_recomp.a).
-name: build-nro
+# Shared build jobs, called by full-build.yml and no-cache-build.yml (not run on its own).
+#  incremental=false: everything compiled from scratch.
+#  incremental=true : recompiled-code objects are restored from the Actions cache and only
+#                     sources whose hash changed (source + flags + generated headers) are recompiled.
+name: _build
 on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['switch/**', 'recompiled/**', 'scripts/build_recomp_aarch64.sh', '.github/workflows/build-nro.yml']
+  workflow_call:
+    inputs:
+      incremental:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -41,6 +43,7 @@ jobs:
           if-no-files-found: warn
 
   recomp-arm64-check:
+    if: ${{ !inputs.incremental }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -79,11 +82,25 @@ jobs:
         run: |
           git clone --filter=blob:none https://github.com/simd-everywhere/simde-no-tests "$RUNNER_TEMP/simde"
           git -C "$RUNNER_TEMP/simde" checkout a532a12ca9bbdc5e6547eb602e6256b71a5377d4
+      - name: Restore object cache
+        if: ${{ inputs.incremental }}
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/out/recomp/obj
+          key: recomp-obj-${{ hashFiles('scripts/build_recomp_aarch64.sh') }}-${{ github.sha }}
+          restore-keys: recomp-obj-${{ hashFiles('scripts/build_recomp_aarch64.sh') }}-
       - name: Compile recompiled code with clang against devkitA64
+        env:
+          INCREMENTAL: ${{ inputs.incremental && '1' || '0' }}
         run: |
-          docker run --rm -v "$RUNNER_TEMP/simde:/simde:ro" -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/out:/out" \
+          mkdir -p "$RUNNER_TEMP/out"
+          docker run --rm -e INCREMENTAL -v "$RUNNER_TEMP/simde:/simde:ro" -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/out:/out" \
             devkitpro/devkita64:latest bash -euo pipefail -c '
-              /src/scripts/build_recomp_aarch64.sh /src/recompiled/ppc_recomp_output.tar.xz /simde /out/recomp 2>&1 | tee /out/recomp-build.log'
+              /src/scripts/build_recomp_aarch64.sh /src/recompiled/ppc_recomp_output.tar.xz /simde /out/recomp 2>&1 | tee /out/recomp-build.log
+              chmod -R a+rwX /out'
+      - name: Summary
+        if: always()
+        run: grep -E '^summary' "$RUNNER_TEMP/out/recomp-build.log" >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

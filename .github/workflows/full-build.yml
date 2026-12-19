@@ -1,0 +1,12 @@
+# Full build: everything from scratch, no cache. Harness NRO, AArch64 syntax check of all recompiled files,
+# and the recompiled-code library. Slow; run it by hand when you want a clean result.
+name: full-build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/_build.yml
+    with:
+      incremental: false
