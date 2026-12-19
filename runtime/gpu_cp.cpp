@@ -86,7 +86,7 @@ PPC_FUNC(__imp__VdSwap) {
 // ---- interrupt delivery: guest callback(source, context) on its own guest thread context ----
 static std::mutex gIntM;
 static void fire_interrupt(uint32_t source) {
-    if (!gCbFn || getenv("GUNDAM3_NOVSYNC")) return;
+    if (!gCbFn || !getenv("GUNDAM3_VSYNC")) return;   // guest interrupt callback is opt-in (GUNDAM3_VSYNC=1): it crashed on the Switch
     { static int shown = 0; if (shown < 3) { ++shown; fprintf(stderr, "[gpu] firing interrupt %d: cb %08X ctx %08X\n", shown, gCbFn, gCbCtx); } }
     std::lock_guard<std::mutex> g(gIntM);
     // The context is heap-allocated: a 64-byte-aligned thread_local object overran the TLS block on the Switch (data abort at the end of the region).
